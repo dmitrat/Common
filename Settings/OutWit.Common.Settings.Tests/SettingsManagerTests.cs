@@ -692,6 +692,129 @@ namespace OutWit.Common.Settings.Tests
 
         #endregion
 
+        #region Shared Storage Tests
+
+        // Two managers over one storage are two processes over one settings file: a window open while its command
+        // line changes a setting, say.
+
+        [Test]
+        public void TwoManagersOverOneStorageKeepEachOthersChangesTest()
+        {
+            var (defaults, storage) = SharedStorage();
+            var window = Loaded(defaults, storage);
+            var commandLine = Loaded(defaults, storage);
+
+            commandLine["General"]["Requests"].Value = 5;
+            commandLine.Save();
+            window["General"]["Placement"].Value = "maximized";
+            window.Save();
+
+            Assert.That(Stored(storage, "Requests"), Is.EqualTo("5"), "the window did not set it: the command line's change stays");
+            Assert.That(Stored(storage, "Placement"), Is.EqualTo("maximized"));
+            Assert.That(Stored(storage, "Name"), Is.EqualTo("admin"));
+        }
+
+        [Test]
+        public void ASaveWithNothingSetWritesTheStorageAsItIsTest()
+        {
+            var (defaults, storage) = SharedStorage();
+            var window = Loaded(defaults, storage);
+            var commandLine = Loaded(defaults, storage);
+
+            commandLine["General"]["Name"].Value = "john";
+            commandLine.Save();
+            window.Save();
+
+            Assert.That(Stored(storage, "Name"), Is.EqualTo("john"));
+        }
+
+        [Test]
+        public void AValueSetHereIsWrittenEvenWhenItIsWhatWasLoadedTest()
+        {
+            var (defaults, storage) = SharedStorage();
+            var window = Loaded(defaults, storage);
+            var commandLine = Loaded(defaults, storage);
+
+            commandLine["General"]["Requests"].Value = 5;
+            commandLine.Save();
+            window["General"]["Requests"].Value = 2;
+            window["General"]["Requests"].Value = 1;
+            window.Save();
+
+            Assert.That(Stored(storage, "Requests"), Is.EqualTo("1"), "set here after the command line's change: this one wins");
+        }
+
+        [Test]
+        public void AChangeIsWrittenOnceAndThenLeftToWhoeverWritesNextTest()
+        {
+            var (defaults, storage) = SharedStorage();
+            var window = Loaded(defaults, storage);
+            var commandLine = Loaded(defaults, storage);
+
+            window["General"]["Requests"].Value = 3;
+            window.Save();
+            commandLine["General"]["Requests"].Value = 5;
+            commandLine.Save();
+            window.Save();
+
+            Assert.That(Stored(storage, "Requests"), Is.EqualTo("5"), "the window's change was saved already; the later one stays");
+        }
+
+        [Test]
+        public void ALoadForgetsWhatWasSetAndNotSavedTest()
+        {
+            var (defaults, storage) = SharedStorage();
+            var window = Loaded(defaults, storage);
+            var commandLine = Loaded(defaults, storage);
+
+            window["General"]["Name"].Value = "kept in memory only";
+            window.Load();
+            commandLine["General"]["Name"].Value = "john";
+            commandLine.Save();
+            window.Save();
+
+            Assert.That(window["General"]["Name"].Value, Is.EqualTo("admin"), "a load reads the storage again");
+            Assert.That(Stored(storage, "Name"), Is.EqualTo("john"));
+        }
+
+        [Test]
+        public void AValueTheStorageLacksIsWrittenAsHeldTest()
+        {
+            var (defaults, storage) = SharedStorage();
+            var manager = Loaded(defaults, storage);
+
+            manager.Save();
+
+            Assert.That(storage.Read("General").Select(entry => entry.Key), Is.EquivalentTo(new[] { "Name", "Requests", "Placement" }));
+            Assert.That(Stored(storage, "Requests"), Is.EqualTo("1"));
+        }
+
+        private static (MemorySettingsProvider Defaults, MemorySettingsProvider Storage) SharedStorage()
+        {
+            var defaults = new MemorySettingsProvider(isReadOnly: true);
+            defaults.AddEntry("General", new SettingsEntry { Key = "Name", Value = "admin", ValueKind = "String" });
+            defaults.AddEntry("General", new SettingsEntry { Key = "Requests", Value = "1", ValueKind = "Integer" });
+            defaults.AddEntry("General", new SettingsEntry { Key = "Placement", Value = "", ValueKind = "String" });
+            return (defaults, new MemorySettingsProvider());
+        }
+
+        private static SettingsManager Loaded(MemorySettingsProvider defaults, MemorySettingsProvider storage)
+        {
+            var manager = new SettingsBuilder()
+                .AddProvider(SettingsScope.Default, defaults)
+                .AddProvider(SettingsScope.User, storage)
+                .Build();
+            manager.Load();
+            return manager;
+        }
+
+        private static string Stored(MemorySettingsProvider storage, string key)
+        {
+            return storage.Read("General").Single(entry => entry.Key == key).Value;
+        }
+
+        #endregion
+
         #region Nested Types
 
         private sealed class ThemeSerializer : SettingsSerializerBase<string>

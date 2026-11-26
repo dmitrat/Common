@@ -52,6 +52,8 @@ Settings support three scopes with automatic value resolution:
 
 Values are resolved in order: User, Global, Default.
 
+A save writes only the values set since the last load or save; every other value is written as the storage holds it now, so two processes over one file (an application and its command line, say) never lose each other's changes.
+
 ### 3. Fluent Builder API
 Configure the settings manager with a clean, chainable API:
 

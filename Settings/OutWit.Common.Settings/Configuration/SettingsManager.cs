@@ -21,6 +21,11 @@ namespace OutWit.Common.Settings.Configuration
         private readonly Dictionary<string, SettingsCollection> m_collections = new();
         private readonly List<SettingsGroupInfo> m_groupOverrides = new();
         private readonly Dictionary<(string Group, string Key), SettingsScope> m_scopeMap = new();
+
+        // The values set in this process since the last Load or Save: only these are written over what a provider
+        // holds, so that another process writing the same storage in between loses nothing it changed.
+        private readonly HashSet<(string Group, string Key)> m_changed = new();
+
         private readonly ILogger? m_logger;
         private bool m_hasContainerRegistrations;
 
@@ -47,6 +52,7 @@ namespace OutWit.Common.Settings.Configuration
             lock (m_lock)
             {
                 m_collections.Clear();
+                m_changed.Clear();
 
                 if (!m_providers.TryGetValue(SettingsScope.Default, out var defaultProvider))
                     return;
@@ -87,6 +93,7 @@ namespace OutWit.Common.Settings.Configuration
                             serializer, entry, effectiveScope, defaultValue, value);
 
                         collection.Add(settingsValue);
+                        Track(group, settingsValue);
                     }
 
                     if (collection.Count > 0)
@@ -107,6 +114,9 @@ namespace OutWit.Common.Settings.Configuration
         /// Saves settings to the appropriate scope providers.
         /// Default-scoped settings are never saved.
         /// User-scoped settings go to the User provider, Global-scoped to the Global provider.
+        /// Only the values set since the last <see cref="Load"/> or <see cref="Save"/> are written as this manager
+        /// holds them; every other value is written as the provider holds it now, so that a change another process
+        /// made to the same storage in the meantime is kept.
         /// </summary>
         public void Save()
         {
@@ -154,13 +164,15 @@ namespace OutWit.Common.Settings.Configuration
                         continue;
 
                     foreach (var (group, entries) in groups)
-                        provider.Write(group, entries);
+                        provider.Write(group, KeepStored(provider, group, entries));
 
                     WriteGroupInfoToProvider(provider);
 
                     m_logger?.LogInformation("Settings saved to {Scope} scope: {GroupCount} groups",
                         scope, groups.Count);
                 }
+
+                m_changed.Clear();
             }
         }
 
@@ -247,6 +259,36 @@ namespace OutWit.Common.Settings.Configuration
         #endregion
 
         #region Tools
+
+        // A value set from now on is this process's change, written over what its provider holds.
+        private void Track(string group, ISettingsValue value)
+        {
+            value.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(ISettingsValue.Value))
+                    return;
+
+                lock (m_lock)
+                    m_changed.Add((group, value.Key));
+            };
+        }
+
+        // The group's entries as this manager would write them, each value not set here taken as the provider holds it
+        // now (another process may have written it since this one loaded); a value the provider lacks is written as held.
+        private IReadOnlyList<SettingsEntry> KeepStored(ISettingsProvider provider, string group, List<SettingsEntry> entries)
+        {
+            var stored = new Dictionary<string, SettingsEntry>();
+            foreach (var entry in provider.Read(group))
+                stored[entry.Key] = entry;
+
+            foreach (var entry in entries)
+            {
+                if (!m_changed.Contains((group, entry.Key)) && stored.TryGetValue(entry.Key, out var kept))
+                    entry.Value = kept.Value;
+            }
+
+            return entries;
+        }
 
         private Dictionary<string, SettingsEntry> TryReadEntries(SettingsScope scope, string group)
         {

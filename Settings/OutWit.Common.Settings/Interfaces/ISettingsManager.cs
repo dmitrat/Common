@@ -12,7 +12,9 @@ namespace OutWit.Common.Settings.Interfaces
         void Load();
 
         /// <summary>
-        /// Saves current user values to the writable provider.
+        /// Saves current user values to the writable provider: the values set since the last <see cref="Load"/> or
+        /// <see cref="Save"/> as this manager holds them, every other value as the provider holds it now (another
+        /// process may have written it since).
         /// </summary>
         void Save();
 

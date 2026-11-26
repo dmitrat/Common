@@ -860,7 +860,45 @@ namespace OutWit.Common.Settings.Json.Tests
 
         #endregion
 
+        #region Shared File Tests
+
+        [Test]
+        public void TwoManagersOverOneFileKeepEachOthersChangesTest()
+        {
+            // A window and its command line over one settings file: the command line changes a setting while the
+            // window is open, and the window saves later (its placement, say) without losing it.
+            WriteFile("defaults.json", @"{
+  ""General"": [
+    { ""key"": ""Requests"", ""value"": ""1"", ""valueKind"": ""Integer"" },
+    { ""key"": ""Placement"", ""value"": """", ""valueKind"": ""String"" }
+  ]
+}");
+            var window = Shared();
+            var commandLine = Shared();
+
+            commandLine["General"]["Requests"].Value = 5;
+            commandLine.Save();
+            window["General"]["Placement"].Value = "maximized";
+            window.Save();
+
+            var reread = Shared();
+            Assert.That(reread["General"]["Requests"].Value, Is.EqualTo(5));
+            Assert.That(reread["General"]["Placement"].Value, Is.EqualTo("maximized"));
+        }
+
+        #endregion
+
         #region Helpers
+
+        private SettingsManager Shared()
+        {
+            var manager = new SettingsBuilder()
+                .UseJsonFile(Path.Combine(m_testDir, "defaults.json"), SettingsScope.Default)
+                .UseJsonFile(Path.Combine(m_testDir, "user.json"), SettingsScope.User)
+                .Build();
+            manager.Load();
+            return manager;
+        }
 
         private void WriteFile(string name, string content)
         {
