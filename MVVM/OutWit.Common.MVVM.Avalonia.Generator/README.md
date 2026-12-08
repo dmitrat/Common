@@ -115,7 +115,7 @@ public static partial class MyAttachedProperties
 ## Requirements
 
 - **.NET SDK**: 6.0 or later
-- **Target Framework**: net6.0 or later
+- **Target Framework**: net8.0 or later
 - **Platform**: Cross-platform (Avalonia)
 
 ## Troubleshooting

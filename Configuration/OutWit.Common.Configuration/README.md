@@ -25,9 +25,9 @@ dotnet add package OutWit.Common.Configuration
 
 | TFM | Microsoft.Extensions.Configuration |
 |---|---|
+| `net11.0` | 11.0.x |
 | `net10.0`, `netstandard2.0` | 10.0.x |
 | `net9.0`, `net8.0` | 9.0.x |
-| `net7.0`, `net6.0` | 8.0.x |
 
 ## Features
 

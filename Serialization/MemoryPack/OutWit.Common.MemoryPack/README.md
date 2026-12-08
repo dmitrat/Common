@@ -12,7 +12,7 @@
     * **Messaging**: `MemoryPackMessage` and `MemoryPackMessageWith<TData>` for creating standardized DTOs.
     * **Domain Primitives**: Includes `MemoryPackRange<TValue>`, `MemoryPackRangeSet<TValue>`, and `MemoryPackValueInSet<TValue>` for representing common data constraints.
 * **Easy Configuration**: A simple registration pattern to add your own custom formatters. 
-* **Cross-Platform Support**: Targets .NET 6, 7, 8, and 9.
+* **Cross-Platform Support**: Targets .NET 8, 9, 10 and 11.
 
 ## Installation
 

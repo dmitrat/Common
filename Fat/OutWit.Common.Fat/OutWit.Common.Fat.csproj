@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 <PropertyGroup>
-<TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+<TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
 <LangVersion>latest</LangVersion>
 <Nullable>enable</Nullable>
 
-<Version>1.0.0</Version>
+<Version>2.0.0</Version>
 
 <Description>FAT12, FAT16, FAT32 and exFAT over a pluggable, asynchronous block device. Built for slow and remote media: sectors are read on demand and in batches, never the whole allocation table at mount. Includes memory, file, stream, cached and partition devices and MBR volume detection.</Description>
 <PackageTags>OutWit;Common;FAT;FAT12;FAT16;FAT32;exFAT;FileSystem;BlockDevice;MBR</PackageTags>

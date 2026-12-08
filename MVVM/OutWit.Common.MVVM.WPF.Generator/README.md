@@ -117,7 +117,7 @@ public static partial class MyAttachedProperties
 ## Requirements
 
 - **.NET SDK**: 6.0 or later
-- **Target Framework**: net6.0-windows or later
+- **Target Framework**: net8.0-windows or later
 - **Platform**: WPF (Windows only)
 
 ## Troubleshooting

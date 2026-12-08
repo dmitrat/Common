@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0;net9.0;net8.0</TargetFrameworks>
+		<TargetFrameworks>net11.0;net10.0;net9.0;net8.0</TargetFrameworks>
 		<Nullable>enable</Nullable>
 
-		<Version>1.0.0</Version>
+		<Version>2.0.0</Version>
 
 		<Description>UI modules for OutWit.Common.MVVM.Navigation: plugins (OutWit.Common.Plugins) that register services, routes, views and contributions. Loaded from a folder next to the application, compiled in, or both — the same two-phase shape as every other OutWit plugin axis.</Description>
 		<PackageTags>OutWit;Common;MVVM;Navigation;Modules;Plugins;Prism</PackageTags>
