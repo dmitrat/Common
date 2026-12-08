@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+		<TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
 		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
 
-		<Version>2.0.3</Version>
+		<Version>3.0.0</Version>
 
 		<Description>Entity Framework Core database storage provider for OutWit.Common.Settings. Supports standalone databases, shared databases, and multi-user isolation with SQLite, PostgreSQL, SQL Server, and more.</Description>
 		<PackageTags>OutWit;Common;Settings;Configuration;Database;EntityFramework;EFCore</PackageTags>
@@ -25,7 +25,7 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
 	</ItemGroup>
 
-	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0' or '$(TargetFramework)' == 'net11.0'">
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
 	</ItemGroup>
 

@@ -18,7 +18,7 @@ The system allows for loading plugins into isolated `AssemblyLoadContext`s, whic
 * **Isolated Loading**: Each plugin can be loaded into its own `AssemblyLoadContext`, preventing assembly conflicts and allowing plugins to be individually unloaded.
 * **DI Integration**: Designed to work seamlessly with `Microsoft.Extensions.DependencyInjection`. Plugins can register their own services and resolve dependencies from the host application or other plugins.
 * **Clear Lifecycle**: Provides well-defined methods for initialization, post-initialization, and cleanup (`Initialize`, `OnInitialized`, `OnUnloading`).
-* **Multi-Targeting**: Supports modern .NET versions, including .NET 6, 7, 8, and 9.
+* **Multi-Targeting**: netstandard2.0, .NET 8, 9, 10 and 11.
 
 ## Project Structure
 

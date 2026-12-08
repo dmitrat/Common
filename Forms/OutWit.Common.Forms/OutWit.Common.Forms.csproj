@@ -1,11 +1,11 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 <PropertyGroup>
-<TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+<TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
 <LangVersion>latest</LangVersion>
 <Nullable>enable</Nullable>
 
-<Version>1.2.0</Version>
+<Version>2.0.0</Version>
 
 <Description>A form described as data: groups, tabs, fields, options and the conditions that decide what is live. Lets a plugin contribute a screen without shipping controls — the description crosses a process boundary and whoever is drawing draws it. MemoryPack on the wire, renderers separate.</Description>
 <PackageTags>OutWit;Common;Forms;Schema;Plugins;MemoryPack</PackageTags>

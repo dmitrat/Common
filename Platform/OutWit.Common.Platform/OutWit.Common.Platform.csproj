@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0;net9.0;net8.0;net7.0;net6.0</TargetFrameworks>
+		<TargetFrameworks>net11.0;net10.0;net9.0;net8.0</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<LangVersion>latest</LangVersion>
 
-		<Version>1.2.0</Version>
+		<Version>2.0.0</Version>
 
 		<Description>Cross-platform helpers for collecting machine system information (OS / CPU / GPU / memory / storage / health), a stable machine identity, individual machine identity factors for tolerant device matching, and semantic standard directories. Internal Strategy split per OS makes it easy to add new platforms (Windows, Linux, macOS, Android out of the box).</Description>
 		<PackageTags>OutWit;Common;Platform;SystemInfo;Health;Directories;MachineId;Fingerprint;CrossPlatform;Android</PackageTags>
@@ -28,17 +28,12 @@
 	pulled in unconditionally so PlatformProbeWindows compiles on cross-OS builds;
 	runtime calls are gated by OperatingSystem.IsWindows() before the type is used.
 	-->
-	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0' or '$(TargetFramework)' == 'net11.0'">
 		<PackageReference Include="System.Management" />
 		<PackageReference Include="System.Diagnostics.PerformanceCounter" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net9.0' or '$(TargetFramework)' == 'net8.0'">
-		<PackageReference Include="System.Management" />
-		<PackageReference Include="System.Diagnostics.PerformanceCounter" />
-	</ItemGroup>
-
-	<ItemGroup Condition="'$(TargetFramework)' == 'net7.0' or '$(TargetFramework)' == 'net6.0'">
 		<PackageReference Include="System.Management" />
 		<PackageReference Include="System.Diagnostics.PerformanceCounter" />
 	</ItemGroup>
