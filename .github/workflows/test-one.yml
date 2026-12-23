@@ -110,6 +110,14 @@ jobs:
           "testCsproj=$test" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "Resolved test csproj: $test"
 
+      # AspectInjector's program for Apple silicon comes without a signature, and macOS kills such a program at its start.
+      - name: Sign AspectInjector for this machine
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dotnet restore "${{ steps.paths.outputs.testCsproj }}"
+          find ~/.nuget/packages/aspectinjector -path '*osx-arm64/AspectInjector' -exec codesign --force --sign - {} \;
+
       - name: Run tests (restore implicitly)
         shell: pwsh
         run: |
