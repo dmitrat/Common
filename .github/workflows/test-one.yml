@@ -48,6 +48,12 @@ on:
         type: choice
         default: 'Release'
         options: [ 'Release', 'Debug' ]
+      os:
+        description: 'Runner system'
+        required: false
+        type: choice
+        default: 'windows-latest'
+        options: [ 'windows-latest', 'ubuntu-latest', 'macos-latest' ]
       filter:
         description: 'Optional test filter (e.g., Category=Unit or FullyQualifiedName~Namespace.Class)'
         required: false
@@ -64,7 +70,7 @@ permissions:
 
 jobs:
   test-one:
-    runs-on: windows-latest
+    runs-on: ${{ github.event.inputs.os || 'windows-latest' }}
     env:
       PROJECT: ${{ github.event.inputs.project }}
       CONFIGURATION: ${{ github.event.inputs.configuration || 'Release' }}
