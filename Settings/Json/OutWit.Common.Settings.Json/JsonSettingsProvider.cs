@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using OutWit.Common.Settings.Files;
 using OutWit.Common.Settings.Interfaces;
 using OutWit.Common.Settings.Providers;
 
@@ -13,7 +15,7 @@ namespace OutWit.Common.Settings.Json
     /// Stores settings entries as arrays keyed by group name.
     /// Group metadata is stored in an optional <c>__groups__</c> object section.
     /// </summary>
-    public class JsonSettingsProvider : ISettingsProvider, ISettingsGroupInfoProvider
+    public class JsonSettingsProvider : ISettingsProvider, ISettingsGroupInfoProvider, ISettingsLockingProvider
     {
         #region Constants
 
@@ -31,6 +33,8 @@ namespace OutWit.Common.Settings.Json
 
         private readonly object m_lock = new();
 
+        private readonly SettingsFileLock m_fileLock;
+
         #endregion
 
         #region Constructors
@@ -44,6 +48,7 @@ namespace OutWit.Common.Settings.Json
         {
             FilePath = filePath ?? throw new ArgumentNullException(nameof(filePath));
             IsReadOnly = isReadOnly;
+            m_fileLock = new SettingsFileLock(FilePath, m_lock);
         }
 
         /// <summary>
@@ -54,6 +59,7 @@ namespace OutWit.Common.Settings.Json
         {
             FilePath = string.Empty;
             IsReadOnly = isReadOnly;
+            m_fileLock = new SettingsFileLock(FilePath, m_lock);
         }
 
         #endregion
@@ -68,7 +74,7 @@ namespace OutWit.Common.Settings.Json
         /// </summary>
         protected virtual string? ReadRawJson()
         {
-            return File.Exists(FilePath) ? File.ReadAllText(FilePath) : null;
+            return SettingsFile.Read(FilePath);
         }
 
         #endregion
@@ -127,7 +133,7 @@ namespace OutWit.Common.Settings.Json
             if (IsReadOnly)
                 return;
 
-            lock (m_lock)
+            using (Lock())
             {
                 var data = ReadAllGroups();
                 data.Entries[group] = entries.ToList();
@@ -218,13 +224,23 @@ namespace OutWit.Common.Settings.Json
             if (IsReadOnly)
                 return;
 
-            lock (m_lock)
+            using (Lock())
             {
                 var data = ReadAllGroups();
                 data.GroupInfos = groups.ToList();
 
                 WriteAll(data);
             }
+        }
+
+        #endregion
+
+        #region ISettingsLockingProvider
+
+        /// <inheritdoc />
+        public IDisposable Lock()
+        {
+            return m_fileLock.Enter();
         }
 
         #endregion
@@ -237,11 +253,11 @@ namespace OutWit.Common.Settings.Json
             if (IsReadOnly)
                 return;
 
-            lock (m_lock)
-            {
-                if (File.Exists(FilePath))
-                    File.Delete(FilePath);
-            }
+            if (!File.Exists(FilePath))
+                return;
+
+            using (Lock())
+                File.Delete(FilePath);
         }
 
         private JsonFileData ReadAllGroups()
@@ -304,41 +320,11 @@ namespace OutWit.Common.Settings.Json
 
         private void WriteAll(JsonFileData data)
         {
-            var directory = Path.GetDirectoryName(FilePath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+                WriteJson(writer, data);
 
-            // Atomic write: serialize to a temp file in the same directory, fully close it, then rename
-            // it over the target. The previous File.Create(FilePath) truncated the real file up-front, so
-            // a crash/power-loss mid-write left a corrupt (partial) settings store that then crash-looped
-            // the host on the next read. With temp+rename the original survives a mid-write crash and the
-            // swap is atomic at the filesystem level.
-            var tempPath = FilePath + ".tmp";
-
-            try
-            {
-                using (var stream = File.Create(tempPath))
-                using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
-                {
-                    WriteJson(writer, data);
-                }
-
-                File.Move(tempPath, FilePath, overwrite: true);
-            }
-            catch
-            {
-                try
-                {
-                    if (File.Exists(tempPath))
-                        File.Delete(tempPath);
-                }
-                catch
-                {
-                    // Best effort cleanup of the temp file; surface the original write error below.
-                }
-
-                throw;
-            }
+            SettingsFile.Write(FilePath, Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length));
         }
 
         private static void WriteJson(Utf8JsonWriter writer, JsonFileData data)

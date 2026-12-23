@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using OutWit.Common.Settings.Providers;
@@ -162,6 +163,31 @@ namespace OutWit.Common.Settings.Csv.Tests
             }
 
             Assert.DoesNotThrowAsync(async () => await Task.WhenAll(tasks));
+        }
+
+        #endregion
+
+        #region Two Programs Tests
+
+        [Test]
+        public void ProgramsThatWriteTheirOwnGroupsLoseNothingOfEachOtherTest()
+        {
+            const int PROGRAMS = 8;
+            var path = WriteCsvFile("Group,Key,Value,ValueKind,Tag,Hidden\nGeneral,Name,admin,String,,False\n");
+
+            var programs = Enumerable.Range(0, PROGRAMS).Select(program => Task.Factory.StartNew(() =>
+            {
+                var provider = new CsvSettingsProvider(path);
+                var group = $"Group{program}";
+                provider.Write(group, new List<SettingsEntry>
+                {
+                    new() { Group = group, Key = "Name", Value = "chosen", ValueKind = "String" }
+                });
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+            Task.WaitAll(programs);
+
+            Assert.That(new CsvSettingsProvider(path).GetGroups(),
+                Is.EquivalentTo(Enumerable.Range(0, PROGRAMS).Select(program => $"Group{program}").Append("General")));
         }
 
         #endregion

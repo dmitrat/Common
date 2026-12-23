@@ -54,6 +54,8 @@ Values are resolved in order: User, Global, Default.
 
 A save writes only the values set since the last load or save; every other value is written as the storage holds it now, so two processes over one file (an application and its command line, say) never lose each other's changes.
 
+Programs that start together over one file keep it whole: what a merge or a save reads and writes back is done under a lock beside the file (`settings.json.lock`), the file is replaced whole, and a start that changes nothing writes nothing. A provider of your own takes part by implementing `ISettingsLockingProvider`; without it nothing changes for it.
+
 ### 3. Fluent Builder API
 Configure the settings manager with a clean, chainable API:
 

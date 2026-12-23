@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration;
+using OutWit.Common.Settings.Files;
 using OutWit.Common.Settings.Interfaces;
 using OutWit.Common.Settings.Providers;
 
@@ -15,7 +16,7 @@ namespace OutWit.Common.Settings.Csv
     /// Stores settings entries in a CSV file, one row per entry.
     /// Group metadata is stored in an optional companion file (<c>{name}.groups{ext}</c>).
     /// </summary>
-    public sealed class CsvSettingsProvider : ISettingsProvider, ISettingsGroupInfoProvider
+    public sealed class CsvSettingsProvider : ISettingsProvider, ISettingsGroupInfoProvider, ISettingsLockingProvider
     {
         #region Constants
 
@@ -31,6 +32,8 @@ namespace OutWit.Common.Settings.Csv
 
         private readonly object m_lock = new();
 
+        private readonly SettingsFileLock m_fileLock;
+
         #endregion
 
         #region Constructors
@@ -45,6 +48,7 @@ namespace OutWit.Common.Settings.Csv
             FilePath = filePath ?? throw new ArgumentNullException(nameof(filePath));
             IsReadOnly = isReadOnly;
             GroupFilePath = BuildGroupFilePath(filePath);
+            m_fileLock = new SettingsFileLock(FilePath, m_lock);
         }
 
         #endregion
@@ -75,7 +79,7 @@ namespace OutWit.Common.Settings.Csv
             if (IsReadOnly)
                 return;
 
-            lock (m_lock)
+            using (Lock())
             {
                 var all = ReadAllEntries();
                 all.RemoveAll(e => e.Group == group);
@@ -110,10 +114,10 @@ namespace OutWit.Common.Settings.Csv
         {
             lock (m_lock)
             {
-                if (!File.Exists(GroupFilePath))
+                if (SettingsFile.Read(GroupFilePath) is not { } text)
                     return Array.Empty<SettingsGroupInfo>();
 
-                using var reader = new StreamReader(GroupFilePath);
+                using var reader = new StringReader(text);
                 using var csv = new CsvReader(reader, CSV_CONFIGURATION);
 
                 csv.Context.RegisterClassMap<CsvSettingsGroupMap>();
@@ -138,24 +142,23 @@ namespace OutWit.Common.Settings.Csv
             if (IsReadOnly)
                 return;
 
-            lock (m_lock)
-            {
-                var directory = Path.GetDirectoryName(GroupFilePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                    Directory.CreateDirectory(directory);
-
-                using var writer = new StreamWriter(GroupFilePath);
-                using var csv = new CsvWriter(writer, CSV_CONFIGURATION);
-
-                csv.Context.RegisterClassMap<CsvSettingsGroupMap>();
-
-                csv.WriteRecords(groups.Select(g => new CsvSettingsGroupRecord
+            using (Lock())
+                Write<CsvSettingsGroupMap, CsvSettingsGroupRecord>(GroupFilePath, groups.Select(g => new CsvSettingsGroupRecord
                 {
                     Group = g.Group,
                     DisplayName = g.DisplayName,
                     Priority = g.Priority
                 }));
-            }
+        }
+
+        #endregion
+
+        #region ISettingsLockingProvider
+
+        /// <inheritdoc />
+        public IDisposable Lock()
+        {
+            return m_fileLock.Enter();
         }
 
         #endregion
@@ -168,22 +171,22 @@ namespace OutWit.Common.Settings.Csv
             if (IsReadOnly)
                 return;
 
-            lock (m_lock)
-            {
-                if (File.Exists(FilePath))
-                    File.Delete(FilePath);
+            if (!File.Exists(FilePath) && !File.Exists(GroupFilePath))
+                return;
 
-                if (File.Exists(GroupFilePath))
-                    File.Delete(GroupFilePath);
+            using (Lock())
+            {
+                File.Delete(FilePath);
+                File.Delete(GroupFilePath);
             }
         }
 
         private List<SettingsEntry> ReadAllEntries()
         {
-            if (!File.Exists(FilePath))
+            if (SettingsFile.Read(FilePath) is not { } text)
                 return new List<SettingsEntry>();
 
-            using var reader = new StreamReader(FilePath);
+            using var reader = new StringReader(text);
             using var csv = new CsvReader(reader, CSV_CONFIGURATION);
 
             csv.Context.RegisterClassMap<CsvSettingsEntryMap>();
@@ -194,18 +197,20 @@ namespace OutWit.Common.Settings.Csv
 
         private void WriteAllEntries(List<SettingsEntry> entries)
         {
-            var directory = Path.GetDirectoryName(FilePath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
+            Write<CsvSettingsEntryMap, SettingsEntry>(FilePath, entries.OrderBy(e => e.Group, StringComparer.Ordinal));
+        }
 
-            var sorted = entries.OrderBy(e => e.Group, StringComparer.Ordinal).ToList();
+        private static void Write<TMap, TRecord>(string path, IEnumerable<TRecord> records)
+            where TMap : ClassMap
+        {
+            using var writer = new StringWriter(CultureInfo.InvariantCulture);
+            using (var csv = new CsvWriter(writer, CSV_CONFIGURATION, leaveOpen: true))
+            {
+                csv.Context.RegisterClassMap<TMap>();
+                csv.WriteRecords(records);
+            }
 
-            using var writer = new StreamWriter(FilePath);
-            using var csv = new CsvWriter(writer, CSV_CONFIGURATION);
-
-            csv.Context.RegisterClassMap<CsvSettingsEntryMap>();
-
-            csv.WriteRecords(sorted);
+            SettingsFile.Write(path, writer.ToString());
         }
 
         private static string BuildGroupFilePath(string filePath)

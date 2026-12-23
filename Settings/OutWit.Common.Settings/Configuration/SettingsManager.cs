@@ -163,6 +163,8 @@ namespace OutWit.Common.Settings.Configuration
                     if (!m_providers.TryGetValue(scope, out var provider) || provider.IsReadOnly)
                         continue;
 
+                    using var held = (provider as ISettingsLockingProvider)?.Lock();
+
                     foreach (var (group, entries) in groups)
                         provider.Write(group, KeepStored(provider, group, entries));
 

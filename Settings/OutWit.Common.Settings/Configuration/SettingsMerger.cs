@@ -39,6 +39,9 @@ namespace OutWit.Common.Settings.Configuration
             if (targetProvider.IsReadOnly)
                 return;
 
+            // What is read here is written back: another program's change may not fall in between.
+            using var held = (targetProvider as ISettingsLockingProvider)?.Lock();
+
             var defaultGroups = new HashSet<string>(defaultProvider.GetGroups());
 
             foreach (var group in defaultGroups)
