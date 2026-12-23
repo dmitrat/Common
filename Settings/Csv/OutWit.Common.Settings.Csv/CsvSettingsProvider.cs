@@ -114,7 +114,7 @@ namespace OutWit.Common.Settings.Csv
         {
             lock (m_lock)
             {
-                if (SettingsFile.Read(GroupFilePath) is not { } text)
+                if (m_fileLock.Read(() => SettingsFile.Read(GroupFilePath)) is not { } text)
                     return Array.Empty<SettingsGroupInfo>();
 
                 using var reader = new StringReader(text);
@@ -183,7 +183,7 @@ namespace OutWit.Common.Settings.Csv
 
         private List<SettingsEntry> ReadAllEntries()
         {
-            if (SettingsFile.Read(FilePath) is not { } text)
+            if (m_fileLock.Read(() => SettingsFile.Read(FilePath)) is not { } text)
                 return new List<SettingsEntry>();
 
             using var reader = new StringReader(text);

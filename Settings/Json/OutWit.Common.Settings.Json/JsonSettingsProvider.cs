@@ -264,7 +264,7 @@ namespace OutWit.Common.Settings.Json
         {
             var data = new JsonFileData();
 
-            var json = ReadRawJson();
+            var json = m_fileLock.Read(ReadRawJson);
             if (string.IsNullOrWhiteSpace(json))
                 return data;
 

@@ -13,8 +13,6 @@ namespace OutWit.Common.Settings.Files
     {
         #region Constants
 
-        private const int MISSING_ATTEMPTS = 4;
-
         private const int BUSY_ATTEMPTS = 200;
 
         private static readonly TimeSpan PAUSE = TimeSpan.FromMilliseconds(5);
@@ -27,13 +25,15 @@ namespace OutWit.Common.Settings.Files
         /// Reads the file.
         /// </summary>
         /// <param name="path">The file.</param>
-        /// <returns>Its text; null when there is no such file.</returns>
+        /// <returns>Its text; null when there is no such file this moment. Windows shows none while another program puts a
+        /// new one in its place, so that only who holds the file's lock (<see cref="SettingsFileLock"/>) knows that nothing
+        /// was ever kept.</returns>
         public static string? Read(string path)
         {
             if (path == null)
                 throw new ArgumentNullException(nameof(path));
 
-            for (var attempt = 1; ; attempt++)
+            for (var attempt = 1;; attempt++)
             {
                 try
                 {
@@ -43,10 +43,7 @@ namespace OutWit.Common.Settings.Files
                 }
                 catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
                 {
-                    // Windows shows no file for a moment while another program puts a new one in its place. To take that
-                    // for "nothing was ever set" would write the defaults over what the user chose.
-                    if (attempt >= MISSING_ATTEMPTS || !File.Exists(path + SettingsFileLock.EXTENSION))
-                        return null;
+                    return null;
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < BUSY_ATTEMPTS)
                 {
@@ -104,7 +101,7 @@ namespace OutWit.Common.Settings.Files
 
         private static void Replace(string fresh, string path)
         {
-            for (var attempt = 1; ; attempt++)
+            for (var attempt = 1;; attempt++)
             {
                 try
                 {

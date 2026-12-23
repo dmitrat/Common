@@ -88,6 +88,26 @@ namespace OutWit.Common.Settings.Files
             }
         }
 
+        /// <summary>
+        /// Reads the file, and a second time in its turn when there was none: another program may just have been putting a
+        /// new one in its place, and "nothing was ever set" would bring the defaults back over what the user chose.
+        /// </summary>
+        /// <param name="read">Reads it; null when there is none.</param>
+        /// <returns>Its text; null when there is none.</returns>
+        public string? Read(Func<string?> read)
+        {
+            if (read == null)
+                throw new ArgumentNullException(nameof(read));
+
+            // No lock beside it: no program that takes part has ever written it.
+            var text = read();
+            if (text != null || m_path == null || !File.Exists(m_path))
+                return text;
+
+            using (Enter())
+                return read();
+        }
+
         #endregion
 
         #region Tools
