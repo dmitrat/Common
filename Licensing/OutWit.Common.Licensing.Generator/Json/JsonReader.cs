@@ -303,12 +303,14 @@ namespace OutWit.Common.Licensing.Generator.Json
 
                 if (next == '*')
                 {
-                    m_position += 2;
+                    var end = m_text.IndexOf("*/", m_position + 2, StringComparison.Ordinal);
 
-                    while (m_position + 1 < m_text.Length && !(m_text[m_position] == '*' && m_text[m_position + 1] == '/'))
-                        m_position++;
+                    // Reported where the comment opens: everything after it was
+                    // swallowed, so the end of the file says nothing.
+                    if (end < 0)
+                        throw Fail("a comment that is never closed");
 
-                    m_position = Math.Min(m_position + 2, m_text.Length);
+                    m_position = end + 2;
 
                     continue;
                 }

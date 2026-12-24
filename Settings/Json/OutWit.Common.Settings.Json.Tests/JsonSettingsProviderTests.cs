@@ -269,6 +269,21 @@ namespace OutWit.Common.Settings.Json.Tests
         }
 
         [Test]
+        public void GetGroupsNeverListsTheReservedSectionTest()
+        {
+            var path = WriteJsonFile(@"{
+  ""__groups__"": [
+    { ""key"": ""K"", ""value"": ""V"", ""valueKind"": ""String"" }
+  ],
+  ""General"": [
+    { ""key"": ""Name"", ""value"": ""admin"", ""valueKind"": ""String"" }
+  ]
+}");
+
+            Assert.That(new JsonSettingsProvider(path).GetGroups(), Is.EqualTo(new[] { "General" }));
+        }
+
+        [Test]
         public void GetGroupsReturnsEmptyForMissingFileTest()
         {
             var path = Path.Combine(m_testDir, "nonexistent.json");

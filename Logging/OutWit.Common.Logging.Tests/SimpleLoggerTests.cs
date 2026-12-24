@@ -35,6 +35,15 @@ namespace OutWit.Common.Logging.Tests
 
 
         [Test]
+        public void LevelNoneIsNeverWrittenTest()
+        {
+            Assert.That(m_logger.IsEnabled(LogLevel.None), Is.False);
+            Assert.That(() => m_logger.Log(LogLevel.None, "silent"), Throws.Nothing);
+            Assert.That(m_logger.Count(), Is.EqualTo(0));
+        }
+
+
+        [Test]
         public void LogShouldAddFormattedMessageToCollection()
         {
             // Act

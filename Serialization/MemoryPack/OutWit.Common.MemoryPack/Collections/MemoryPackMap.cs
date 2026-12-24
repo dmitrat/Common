@@ -63,7 +63,7 @@ namespace OutWit.Common.MemoryPack.Collections
             if (!(modelBase is MemoryPackMap<TKey, TValue> map))
                 return false;
 
-            return Inner.Is(map.Inner);
+            return m_inner.Is(map.m_inner, tolerance);
         }
 
         public override ModelBase Clone()

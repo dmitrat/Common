@@ -106,12 +106,21 @@ namespace OutWit.Common.Utils
             );
         }
 
+        /// <summary>
+        /// The field that holds the handlers of the event: the one named as the event is, or the only one there is.
+        /// A class with several of them and none of that name says nothing about which it is, and its base is asked.
+        /// </summary>
         private static FieldInfo FindPropertyChangedField(Type objType)
         {
             while (true)
             {
-                var field = objType.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-                    .SingleOrDefault(info => info.FieldType == typeof(PropertyChangedEventHandler));
+                var fields = objType.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                    .Where(info => info.FieldType == typeof(PropertyChangedEventHandler))
+                    .ToList();
+
+                var field = fields.Count > 1
+                    ? fields.FirstOrDefault(info => info.Name == nameof(INotifyPropertyChanged.PropertyChanged))
+                    : fields.FirstOrDefault();
 
                 if (field != null)
                     return field;

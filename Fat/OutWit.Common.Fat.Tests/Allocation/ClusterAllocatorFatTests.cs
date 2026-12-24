@@ -243,6 +243,18 @@ namespace OutWit.Common.Fat.Tests.Allocation
             Assert.That(probe.Of(BlockDeviceOperation.Write), Is.Empty);
         }
 
+        [Test]
+        public async Task RollBackEndsTheChainWhenAClusterCannotBeFreedTest()
+        {
+            var (table, allocator, probe) = await CreateAsync(new FatTableImage(FatKind.Fat16, 5000, 20).Chain(2000, 2001));
+            probe.FailRead = (sector, _) => sector == 1;
+
+            await allocator.RollBackAsync(2000, new[] { new ClusterRun(0, 3, 1) }, true);
+            probe.FailRead = null;
+
+            Assert.That(await Values(table, 2000), Is.EqualTo(new uint[] { 0xFFFF }));
+        }
+
         #endregion
 
         #region Tools

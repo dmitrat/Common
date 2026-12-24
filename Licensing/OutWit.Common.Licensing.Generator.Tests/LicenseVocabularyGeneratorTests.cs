@@ -110,6 +110,21 @@ namespace OutWit.Common.Licensing.Generator.Tests
             Assert.That(diagnostics.First().Severity, Is.EqualTo(DiagnosticSeverity.Error));
         }
 
+        /// <summary>
+        /// Everything after the opening of such a comment is lost, so a descriptor that
+        /// looks whole would build without half of what is in it.
+        /// </summary>
+        [Test]
+        public void CommentThatIsNeverClosedIsAnErrorTest()
+        {
+            var descriptor = """{ "product": "WitSweep" } /* never closed""";
+
+            Run(m_generator, Files(("witsweep.product.json", descriptor)), out var diagnostics);
+
+            var refusal = diagnostics.Single(diagnostic => diagnostic.Id == "OWL001");
+            Assert.That(refusal.GetMessage(), Does.Contain($"at offset {descriptor.IndexOf("/*")}"));
+        }
+
         [Test]
         public void MissingProductIsAnErrorTest()
         {

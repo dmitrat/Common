@@ -33,27 +33,29 @@ namespace OutWit.Common.MessagePack.Resolvers
             {
                 var t = typeof(T);
 
-                // Check if T inherits from StringEnum<T>
-                if (IsStringEnum(t))
+                // The enumeration T belongs to: T itself, or the class T inherits it through
+                var enumType = GetEnumType(t);
+                if (enumType != null)
                 {
-                    // Create instance of StringEnumFormatter<T>
-                    var formatterType = typeof(StringEnumFormatter<>).MakeGenericType(t);
+                    var formatterType = enumType == t
+                        ? typeof(StringEnumFormatter<>).MakeGenericType(t)
+                        : typeof(StringEnumFormatterDerived<,>).MakeGenericType(t, enumType);
                     Formatter = (IMessagePackFormatter<T>)Activator.CreateInstance(formatterType)!;
                 }
             }
         }
 
-        private static bool IsStringEnum(Type type)
+        private static Type? GetEnumType(Type type)
         {
             while (type != null && type != typeof(object))
             {
                 if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(StringEnum<>))
                 {
-                    return true;
+                    return type.GetGenericArguments()[0];
                 }
                 type = type.BaseType!;
             }
-            return false;
+            return null;
         }
     }
 }

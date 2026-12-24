@@ -22,6 +22,25 @@ namespace OutWit.Common.MemoryPack.Tests.Collections
         }
 
         [Test]
+        public void MapsAreEqualInAnyOrderTest()
+        {
+            var map = new MemoryPackMap<string, int>(new Dictionary<string, int> { { "a", 1 }, { "b", 2 } });
+            var other = new MemoryPackMap<string, int>(new Dictionary<string, int> { { "b", 2 }, { "a", 1 } });
+
+            Assert.That(map.Is(other), Is.True);
+        }
+
+        [Test]
+        public void MapsAreComparedWithinToleranceTest()
+        {
+            var map = new MemoryPackMap<string, double>(new Dictionary<string, double> { { "a", 1.0 } });
+            var other = new MemoryPackMap<string, double>(new Dictionary<string, double> { { "a", 1.05 } });
+
+            Assert.That(map.Is(other, 0.1), Is.True);
+            Assert.That(map.Is(other), Is.False);
+        }
+
+        [Test]
         public void IsTest()
         {
             var collection1 = new MemoryPackMap<string, int>(new Dictionary<string, int> { { "a", 1 }, { "b", 2 }, { "c", 3 } });

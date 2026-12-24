@@ -55,9 +55,9 @@ namespace OutWit.Common.Licensing.Crypto
         /// only tell an attacker which of the two they achieved.
         /// </para>
         /// </summary>
-        public static bool Verify(string signingInput, byte[] signature, string publicKeyPem, LicenseAlgorithm algorithm)
+        public static bool Verify(string signingInput, byte[]? signature, string publicKeyPem, LicenseAlgorithm algorithm)
         {
-            if (algorithm == LicenseAlgorithm.None || signature.Length == 0)
+            if (algorithm == LicenseAlgorithm.None || signature is not { Length: > 0 })
                 return false;
 
             try

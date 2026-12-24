@@ -13,7 +13,7 @@ namespace OutWit.Common.Logging.NewRelic.Model
 
         private const string DEFAULT_ENDPOINT = "https://api.newrelic.com/graphql";
 
-        private const int DEFAULT_PAGE_SIZE = 100;
+        internal const int DEFAULT_PAGE_SIZE = 100;
 
         private const int DEFAULT_MAX_PAGE_SIZE = 1000;
 

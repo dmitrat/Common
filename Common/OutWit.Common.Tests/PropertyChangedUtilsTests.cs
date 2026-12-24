@@ -89,6 +89,32 @@ namespace OutWit.Common.Tests
             Assert.That(received2, Is.EqualTo("Call2"));
         }
 
+        [Test]
+        public void FirePropertyChangedRaisesTheEventAmongSeveralHandlerFieldsTest()
+        {
+            var model = new ViewModelWithTwoHandlerFields();
+            string? received = null;
+            bool isChildCalled = false;
+            model.PropertyChanged += (_, args) => { received = args.PropertyName; };
+            model.ChildPropertyChanged += (_, _) => { isChildCalled = true; };
+
+            model.FirePropertyChanged("Name");
+
+            Assert.That(received, Is.EqualTo("Name"));
+            Assert.That(isChildCalled, Is.False);
+        }
+
+        [Test]
+        public void FirePropertyChangedDoesNothingWhenNoFieldIsNamedAsTheEventTest()
+        {
+            var model = new ViewModelWithUnnamedHandlerFields();
+            bool isCalled = false;
+            model.PropertyChanged += (_, _) => { isCalled = true; };
+
+            Assert.That(() => model.FirePropertyChanged("Name"), Throws.Nothing);
+            Assert.That(isCalled, Is.False);
+        }
+
         #endregion
 
         #region IsProperty & NameOfProperty Tests

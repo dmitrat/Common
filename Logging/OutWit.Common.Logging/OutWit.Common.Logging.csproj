@@ -3,7 +3,7 @@
 	<PropertyGroup>
 		<TargetFrameworks>netstandard2.0;net11.0;net10.0;net9.0;net8.0</TargetFrameworks>
 
-		<Version>2.0.0</Version>
+		<Version>2.0.1</Version>
 
 		<Description>Logging aspect support for MVVM</Description>
 		<PackageTags>OutWit;Common;Aspect;MVVM;Logging</PackageTags>
