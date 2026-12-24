@@ -247,6 +247,23 @@ namespace OutWit.Common.Licensing.Tests
             Assert.That(state.DaysRemaining, Is.EqualTo(-3), "A grace banner counts against this.");
         }
 
+        /// <summary>A day that has begun counts on both sides of the end, so no moment reads as zero.</summary>
+        [TestCase(30, 2)]
+        [TestCase(24, 1)]
+        [TestCase(6, 1)]
+        [TestCase(0, -1)]
+        [TestCase(-6, -1)]
+        [TestCase(-24, -1)]
+        [TestCase(-30, -2)]
+        public void DaysRemainingIsNeverZeroTest(int hours, int expected)
+        {
+            var result = hours > 0
+                ? LicenseValidationResult.Valid(Payload(expires: NOW.AddHours(hours)))
+                : LicenseValidationResult.Failure(LicenseStatus.Expired, Payload(expires: NOW.AddHours(hours)));
+
+            Assert.That(State(result).DaysRemaining, Is.EqualTo(expected));
+        }
+
         #endregion
 
         #region Tools

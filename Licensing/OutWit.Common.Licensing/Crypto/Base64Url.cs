@@ -29,6 +29,11 @@ namespace OutWit.Common.Licensing.Crypto
         /// Decodes to bytes, or returns <c>null</c> when the input is not valid
         /// base64url. Malformed input is an expected condition here — somebody
         /// pasted half a licence — so it is reported, not thrown.
+        /// <para>
+        /// Only what <see cref="Encode"/> writes is taken. The framework's decoder
+        /// also reads the standard alphabet, padding, blanks and stray bits in the
+        /// last character, and any of them would give one licence several spellings.
+        /// </para>
         /// </summary>
         public static byte[]? Decode(string? value)
         {
@@ -48,7 +53,9 @@ namespace OutWit.Common.Licensing.Crypto
 
             try
             {
-                return Convert.FromBase64String(padded);
+                var bytes = Convert.FromBase64String(padded);
+
+                return Encode(bytes) == value ? bytes : null;
             }
             catch (FormatException)
             {

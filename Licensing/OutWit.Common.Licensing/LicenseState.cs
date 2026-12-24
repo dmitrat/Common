@@ -95,6 +95,20 @@ namespace OutWit.Common.Licensing
         #region Tools
 
         /// <summary>
+        /// Whole days between two instants, rounded away from zero. Never zero: a
+        /// term is over at the very instant it ends, as the validator has it, so
+        /// there is either some of a day left or some of a day gone.
+        /// </summary>
+        private static int CountDays(DateTime expiresUtc, DateTime evaluatedUtc)
+        {
+            var days = (expiresUtc - evaluatedUtc).TotalDays;
+
+            return days > 0
+                ? (int)Math.Ceiling(days)
+                : Math.Min(-1, (int)Math.Floor(days));
+        }
+
+        /// <summary>
         /// When the renewal grace runs out, or <c>null</c> when none applies.
         /// <para>
         /// A demo never gets one: renewal grace answers "the term ended and no
@@ -216,13 +230,14 @@ namespace OutWit.Common.Licensing
         public DateTime? ExpiresUtc => IsDemo ? DemoExpiresUtc : Payload?.ExpiresUtc;
 
         /// <summary>
-        /// Whole days from <see cref="EvaluatedUtc"/> to <see cref="ExpiresUtc"/>,
-        /// rounded up, or <c>null</c> when unlimited. Negative once the term has
-        /// passed, which is what a grace banner counts against.
+        /// Whole days from <see cref="EvaluatedUtc"/> to <see cref="ExpiresUtc"/>, or
+        /// <c>null</c> when unlimited. A day that has begun counts: 1 through the last
+        /// day of the term, -1 through the first day after it, which is what a grace
+        /// banner counts against. Never zero.
         /// </summary>
         public int? DaysRemaining => ExpiresUtc == null
             ? null
-            : (int)Math.Ceiling((ExpiresUtc.Value - EvaluatedUtc).TotalDays);
+            : CountDays(ExpiresUtc.Value, EvaluatedUtc);
 
         /// <summary>
         /// True when the clock reads further back than the guard tolerates. The

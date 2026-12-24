@@ -35,7 +35,9 @@ namespace OutWit.Common.Licensing.Keys
 
         public LicenseKeyRing(IEnumerable<LicenseKeyInfo> keys)
         {
-            var known = keys?.Where(key => !string.IsNullOrWhiteSpace(key.KeyId)).ToList()
+            // A null among the keys is a hole in the export, not a key: it is passed
+            // over like a key without an id, and the others still count.
+            var known = keys?.Where(key => !string.IsNullOrWhiteSpace(key?.KeyId)).ToList()
                         ?? new List<LicenseKeyInfo>();
 
             // Last one wins rather than throwing: a ring with a duplicated kid is
