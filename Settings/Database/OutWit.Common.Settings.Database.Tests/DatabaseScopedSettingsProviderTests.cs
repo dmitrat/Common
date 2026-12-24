@@ -449,6 +449,36 @@ namespace OutWit.Common.Settings.Database.Tests
 
         #endregion
 
+        #region Group Info Tests
+
+        [TestCase(SettingsScope.Global, null)]
+        [TestCase(SettingsScope.User, "alice")]
+        public void GroupWithoutDisplayNameCostsNoOtherTest(SettingsScope scope, string? userId)
+        {
+            var provider = CreateProvider(GetDbPath(), scope, userId);
+
+            provider.WriteGroupInfo(new[]
+            {
+                new SettingsGroupInfo { Group = "General", DisplayName = "Main", Priority = 1 },
+                new SettingsGroupInfo { Group = "Advanced", DisplayName = null!, Priority = 2 }
+            });
+
+            var groups = provider.ReadGroupInfo().OrderBy(group => group.Priority).ToList();
+            Assert.That(groups.Select(group => group.Group), Is.EqualTo(new[] { "General", "Advanced" }));
+            Assert.That(groups.Select(group => group.DisplayName), Is.EqualTo(new[] { "Main", "" }));
+        }
+
+        [Test]
+        public void GroupInfoThatCannotBeWrittenIsHeardTest()
+        {
+            var provider = CreateProvider(GetDbPath(), SettingsScope.User, userId: "alice");
+
+            Assert.That(() => provider.WriteGroupInfo(new[] { new SettingsGroupInfo { Group = null! } }),
+                Throws.InstanceOf<DbUpdateException>());
+        }
+
+        #endregion
+
         #region Helpers
 
         private string GetDbPath()

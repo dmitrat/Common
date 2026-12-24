@@ -143,7 +143,8 @@ namespace OutWit.Common.Settings.Json
         }
 
         /// <summary>
-        /// Returns the names of all groups stored in the file, ordered alphabetically.
+        /// Returns the names of all groups stored in the file, ordered alphabetically. The reserved
+        /// <c>__groups__</c> section is never one of them, whatever it holds.
         /// </summary>
         /// <returns>Sorted list of group names.</returns>
         public IReadOnlyList<string> GetGroups()
@@ -161,7 +162,7 @@ namespace OutWit.Common.Settings.Json
                 var groups = new List<string>();
                 foreach (var property in document.RootElement.EnumerateObject())
                 {
-                    if (property.Value.ValueKind == JsonValueKind.Array)
+                    if (property.Name != GROUPS_SECTION && property.Value.ValueKind == JsonValueKind.Array)
                         groups.Add(property.Name);
                 }
 

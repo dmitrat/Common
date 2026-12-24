@@ -234,7 +234,8 @@ namespace OutWit.Common.Settings.Database
 
         /// <summary>
         /// Writes group metadata for this scope (and current user, for User scope).
-        /// Replaces all existing group metadata.
+        /// Replaces all existing group metadata. A group without a display name is kept with an empty one.
+        /// Does nothing where the table is not there; a write that fails is thrown, as <see cref="Write"/> throws it.
         /// </summary>
         /// <param name="groups">The group metadata to write.</param>
         public void WriteGroupInfo(IReadOnlyList<SettingsGroupInfo> groups)
@@ -244,32 +245,36 @@ namespace OutWit.Common.Settings.Database
 
             using var context = m_contextFactory();
 
+            List<SettingsGroupEntity> existing;
+
             try
             {
-                var existing = context.Set<SettingsGroupEntity>().ToList();
-                context.Set<SettingsGroupEntity>().RemoveRange(existing);
-
-                foreach (var info in groups)
-                {
-                    var entity = new SettingsGroupEntity
-                    {
-                        Group = info.Group,
-                        DisplayName = info.DisplayName,
-                        Priority = info.Priority
-                    };
-
-                    context.Set<SettingsGroupEntity>().Add(entity);
-
-                    if (m_scope == SettingsScope.User)
-                        context.Entry(entity).Property("UserId").CurrentValue = m_userId;
-                }
-
-                context.SaveChanges();
+                existing = context.Set<SettingsGroupEntity>().ToList();
             }
             catch (Exception)
             {
                 // Table may not exist in shared context without migration
+                return;
             }
+
+            context.Set<SettingsGroupEntity>().RemoveRange(existing);
+
+            foreach (var info in groups)
+            {
+                var entity = new SettingsGroupEntity
+                {
+                    Group = info.Group,
+                    DisplayName = info.DisplayName ?? "",
+                    Priority = info.Priority
+                };
+
+                context.Set<SettingsGroupEntity>().Add(entity);
+
+                if (m_scope == SettingsScope.User)
+                    context.Entry(entity).Property("UserId").CurrentValue = m_userId;
+            }
+
+            context.SaveChanges();
         }
 
         #endregion
