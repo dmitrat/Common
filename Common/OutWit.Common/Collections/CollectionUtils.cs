@@ -76,6 +76,36 @@ namespace OutWit.Common.Collections
             return true;
         }
 
+        /// <summary>
+        /// Whether two dictionaries hold the same entries, in whatever order they were put in.
+        /// </summary>
+        /// <param name="me">The one dictionary.</param>
+        /// <param name="dictionary">The other dictionary.</param>
+        /// <param name="tolerance">How far two numbers may lie apart and still be the same, among the values and in the models among them.</param>
+        /// <returns><c>true</c> when both hold the same keys with the same values, or both are <c>null</c>.</returns>
+        public static bool Is<TKey, TValue>(this IDictionary<TKey, TValue> me, IDictionary<TKey, TValue> dictionary, double tolerance)
+        {
+            if (me == null && dictionary == null)
+                return true;
+
+            if (me == null || dictionary == null)
+                return false;
+
+            if (ReferenceEquals(me, dictionary))
+                return true;
+
+            if (me.Count != dictionary.Count)
+                return false;
+
+            foreach (var pair in me)
+            {
+                if (!dictionary.TryGetValue(pair.Key, out var value) || !pair.Value.Check(value, tolerance))
+                    return false;
+            }
+
+            return true;
+        }
+
         public static bool Check(this ICollection me, ICollection collection)
         {
             if (me == null && collection == null)

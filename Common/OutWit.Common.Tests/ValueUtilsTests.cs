@@ -165,6 +165,39 @@ namespace OutWit.Common.Tests
 
         #endregion
 
+        #region Check (Tolerance) Tests
+
+        [Test]
+        public void CheckTakesNumbersWithinToleranceTest()
+        {
+            Assert.That(((object)1.0).Check(1.05, 0.1), Is.True);
+            Assert.That(((object)1.0).Check(1.05, 0.01), Is.False);
+            Assert.That(((object)1.0f).Check(1.05f, 0.1), Is.True);
+            Assert.That(((object)1.0m).Check(1.05m, 0.1), Is.True);
+        }
+
+        [Test]
+        public void CheckPassesToleranceOnToModelsTest()
+        {
+            object model = new TestModel { Id = 1, Name = "A", Value = 10.0 };
+            object near = new TestModel { Id = 1, Name = "A", Value = 10.05 };
+
+            Assert.That(model.Check(near, 0.1), Is.True);
+            Assert.That(model.Check(near, 0.01), Is.False);
+        }
+
+        [Test]
+        public void CheckWithToleranceKeepsWhatIsNoNumberExactTest()
+        {
+            Assert.That(((object)double.NaN).Check(double.NaN, 0.1), Is.True);
+            Assert.That(((object)double.PositiveInfinity).Check(double.PositiveInfinity, 0.1), Is.True);
+            Assert.That(((object)"a").Check("b", 0.1), Is.False);
+            Assert.That(((object)1).Check(1.0, 0.1), Is.False);
+            Assert.That(((object)null!).Check(null, 0.1), Is.True);
+        }
+
+        #endregion
+
         #region Min/Max Tests
 
         [Test]

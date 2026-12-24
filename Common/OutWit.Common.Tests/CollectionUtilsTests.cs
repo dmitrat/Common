@@ -86,6 +86,31 @@ namespace OutWit.Common.Tests
 
         #endregion
 
+        #region Is (Tolerance) Tests
+
+        [Test]
+        public void DictionariesWithinToleranceAreEqualInAnyOrderTest()
+        {
+            var dict1 = new Dictionary<string, double> { { "a", 1.0 }, { "b", 2.0 } };
+            var dict2 = new Dictionary<string, double> { { "b", 2.05 }, { "a", 1.0 } };
+
+            Assert.That(dict1.Is(dict2, 0.1), Is.True);
+            Assert.That(dict1.Is(dict2, 0.01), Is.False);
+        }
+
+        [Test]
+        public void DictionariesWithToleranceDifferByKeyCountAndNullTest()
+        {
+            var dict = new Dictionary<string, double> { { "a", 1.0 } };
+
+            Assert.That(dict.Is(new Dictionary<string, double> { { "b", 1.0 } }, 0.1), Is.False);
+            Assert.That(dict.Is(new Dictionary<string, double> { { "a", 1.0 }, { "b", 1.0 } }, 0.1), Is.False);
+            Assert.That(dict.Is(null, 0.1), Is.False);
+            Assert.That(((Dictionary<string, double>)null!).Is(null, 0.1), Is.True);
+        }
+
+        #endregion
+
         #region Split Tests
 
         [Test]

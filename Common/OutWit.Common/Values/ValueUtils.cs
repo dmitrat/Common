@@ -209,6 +209,27 @@ namespace OutWit.Common.Values
             return Equals(me, second);
         }
 
+        /// <summary>
+        /// Whether two values are the same, numbers and models by a tolerance and everything else as
+        /// <see cref="Check(object, object)"/> has it.
+        /// </summary>
+        /// <param name="me">The one value.</param>
+        /// <param name="second">The other value.</param>
+        /// <param name="tolerance">How far two numbers may lie apart and still be the same.</param>
+        /// <returns><c>true</c> when the values are the same.</returns>
+        public static bool Check(this object me, object second, double tolerance)
+        {
+            return (me, second) switch
+            {
+                // Equals first: a difference of two infinities or of two NaN is no number at all.
+                (double first, double other) => first.Equals(other) || first.Is(other, tolerance),
+                (float first, float other) => first.Equals(other) || first.Is(other, tolerance),
+                (decimal first, decimal other) => first.Is(other, tolerance),
+                (ModelBase first, ModelBase other) when first.GetType() == other.GetType() => first.Is(other, tolerance),
+                _ => me.Check(second)
+            };
+        }
+
         #endregion
 
         #region Min
