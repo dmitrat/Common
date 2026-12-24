@@ -78,6 +78,16 @@ namespace OutWit.Common.Proxy.Tests
         }
 
         [Test]
+        public void InvocationsWithoutReturnValueAreComparedTest()
+        {
+            var invocation = new ProxyInvocation { MethodName = "TestMethod" };
+
+            Assert.That(invocation.Is(invocation.Clone()), Is.True);
+            Assert.That(invocation.Is(invocation.With(x => x.ReturnValue = "world")), Is.False);
+            Assert.That(invocation.With(x => x.ReturnValue = "world").Is(invocation), Is.False);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var invocation1 = new ProxyInvocation

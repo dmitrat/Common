@@ -37,6 +37,17 @@ namespace OutWit.Common.MessagePack.Tests.Messages
         }
 
         [Test]
+        public void MessagesWithoutDataAreComparedTest()
+        {
+            var message = new MessagePackMessageWith<MockData>("testMessage", true);
+            var withData = new MessagePackMessageWith<MockData>("testMessage", true, new MockData { Text = "testText", Value = 0.123 });
+
+            Assert.That(message.Is(message.Clone()), Is.True);
+            Assert.That(message.Is(withData), Is.False);
+            Assert.That(withData.Is(message), Is.False);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var message1 = new MessagePackMessageWith<MockData>("testMessage", true, new MockData { Text = "testText", Value = 0.123 });

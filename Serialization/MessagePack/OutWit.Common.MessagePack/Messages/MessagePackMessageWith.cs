@@ -44,7 +44,7 @@ namespace OutWit.Common.MessagePack.Messages
             if (Data is ModelBase modelData1 && data is ModelBase modelData2)
                 return modelData1.Is(modelData2, tolerance);
 
-            return Data.Equals(data);
+            return Equals(Data, data);
         }
 
         private TData CloneData()

@@ -20,7 +20,7 @@ namespace OutWit.Common.Proxy
                    ParametersTypes.Is(hostInfo.ParametersTypes) &&
                    GenericArguments.Is(hostInfo.GenericArguments) &&
                    HasReturnValue.Equals(hostInfo.HasReturnValue) &&
-                   ReturnValue.Equals(hostInfo.ReturnValue) &&
+                   Equals(ReturnValue, hostInfo.ReturnValue) &&
                    ReturnType.Is(hostInfo.ReturnType) &&
                    ReturnsTask.Is(hostInfo.ReturnsTask) &&
                    ReturnsTaskWithResult.Is(hostInfo.ReturnsTaskWithResult) &&
