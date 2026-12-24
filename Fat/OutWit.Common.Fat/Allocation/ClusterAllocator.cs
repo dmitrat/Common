@@ -223,7 +223,9 @@ namespace OutWit.Common.Fat.Allocation
         /// </summary>
         /// <remarks>
         /// Best effort: the failure that caused the roll-back is the one to report, and a
-        /// device that fails here too leaves the rest to <see cref="FatChecker"/>.
+        /// device that fails here too leaves the rest to <see cref="FatChecker"/>. The chain is
+        /// ended even when a cluster could not be freed: left as it was, it would run on into
+        /// clusters that are free.
         /// </remarks>
         /// <param name="after">The cluster the taken clusters were to follow, or zero.</param>
         /// <param name="runs">The clusters taken, in chain order.</param>
@@ -233,12 +235,22 @@ namespace OutWit.Common.Fat.Allocation
             try
             {
                 await ReleaseAsync(runs, CancellationToken.None).ConfigureAwait(false);
-                if (isChained && after != 0)
-                    await EndChainAsync(after, CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception)
             {
                 // The free map is left as far as the device allowed; FatChecker reports the rest.
+            }
+
+            if (!isChained || after == 0)
+                return;
+
+            try
+            {
+                await EndChainAsync(after, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The chain is left as it was; FatChecker reports it.
             }
         }
 
