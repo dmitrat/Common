@@ -32,6 +32,21 @@ namespace OutWit.Common.Logging.NewRelic.Tests.Nrql
         }
 
         [Test]
+        public void BuildNrqlWithoutPageSizeTakesTheDefaultTest()
+        {
+            // Arrange
+            BaseQuery.PageSize = null;
+            BaseQuery.Offset = 200;
+            var expected = "SELECT * FROM Log ORDER BY timestamp DESC LIMIT 100 OFFSET 200";
+
+            // Act
+            var result = BaseQuery.BuildNrql();
+
+            // Assert
+            Assert.That(result, Is.EqualTo(expected));
+        }
+
+        [Test]
         public void BuildNrqlWithTimeWindowTest()
         {
             // Arrange

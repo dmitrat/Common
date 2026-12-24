@@ -61,9 +61,15 @@ namespace OutWit.Common.Logging
             m_entries.Add(m_formatter.Format(new LogEntry<TState>(logLevel, Name, eventId, state, exception, formatter)));
         }
 
+        /// <summary>
+        /// Whether a message of this level is kept: at the minimum level or above it. <see cref="LogLevel.None"/> is
+        /// above them all and is not a level to write at, so it never is.
+        /// </summary>
+        /// <param name="logLevel">The level of the message.</param>
+        /// <returns><c>true</c> when the message is kept.</returns>
         public bool IsEnabled(LogLevel logLevel)
         {
-            return logLevel >= MinimumLevel;
+            return logLevel != LogLevel.None && logLevel >= MinimumLevel;
         }
 
         public IDisposable BeginScope<TState>(TState state) where TState : notnull

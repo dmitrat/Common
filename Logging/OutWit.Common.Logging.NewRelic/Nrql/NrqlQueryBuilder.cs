@@ -32,7 +32,10 @@ namespace OutWit.Common.Logging.NewRelic.Nrql
         /// queries to a specific service / tenant when the NewRelic account
         /// hosts logs from multiple services. <c>null</c> or empty = no scoping.
         /// </param>
-        /// <returns>A NRQL query string ready to be sent to the NerdGraph API.</returns>
+        /// <returns>
+        /// A NRQL query string ready to be sent to the NerdGraph API. A query without a page size gets the
+        /// default one: New Relic takes neither a bare LIMIT nor an OFFSET without a LIMIT.
+        /// </returns>
         public static string BuildNrql(this LogQuery me, IReadOnlyList<LogFilter>? baseFilters = null)
         {
             var sb = new StringBuilder();
@@ -61,7 +64,7 @@ namespace OutWit.Common.Logging.NewRelic.Nrql
              sb.Append(me.SortOrder == LogSortOrder.Ascending ? "ASC" : "DESC");
 
             sb.Append(" LIMIT ");
-            sb.Append(me.PageSize);
+            sb.Append(me.PageSize ?? NewRelicClientOptions.DEFAULT_PAGE_SIZE);
             if (me.Offset > 0)
             {
                 sb.Append(" OFFSET ");
