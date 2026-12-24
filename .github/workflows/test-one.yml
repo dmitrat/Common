@@ -116,7 +116,8 @@ jobs:
         shell: bash
         run: |
           dotnet restore "${{ steps.paths.outputs.testCsproj }}"
-          find ~/.nuget/packages/aspectinjector -path '*osx-arm64/AspectInjector' -exec codesign --force --sign - {} \;
+          # A project that weaves nothing has no such folder.
+          [ ! -d ~/.nuget/packages/aspectinjector ] || find ~/.nuget/packages/aspectinjector -path '*osx-arm64/AspectInjector' -exec codesign --force --sign - {} \;
 
       - name: Run tests (restore implicitly)
         shell: pwsh
