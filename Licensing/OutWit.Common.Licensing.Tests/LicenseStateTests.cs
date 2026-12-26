@@ -102,6 +102,29 @@ namespace OutWit.Common.Licensing.Tests
             Assert.That(state.Mode, Is.EqualTo(LicenseMode.Restricted));
         }
 
+        [TestCase(LicenseStatus.WrongVersion)]
+        [TestCase(LicenseStatus.WrongProduct)]
+        [TestCase(LicenseStatus.BindingMismatch)]
+        [TestCase(LicenseStatus.NotYetValid)]
+        public void WhatIsNeverGracedNamesNoEndOfAGraceTest(LicenseStatus status)
+        {
+            var state = State(
+                LicenseValidationResult.Failure(status, Payload(expires: NOW.AddYears(5))),
+                grace: TimeSpan.FromDays(14));
+
+            Assert.That(state.GraceExpiresUtc, Is.Null);
+        }
+
+        [Test]
+        public void LicenceInItsTermNamesTheEndOfTheGraceToComeTest()
+        {
+            var state = State(
+                LicenseValidationResult.Valid(Payload(expires: NOW.AddDays(30))),
+                grace: TimeSpan.FromDays(14));
+
+            Assert.That(state.GraceExpiresUtc, Is.EqualTo(NOW.AddDays(44)));
+        }
+
         [Test]
         public void DemoIsNeverGracedTest()
         {

@@ -96,6 +96,31 @@ namespace OutWit.Common.MVVM.Navigation.WPF.Tests.Dialogs
         }
 
         [Test]
+        public void DialogThatClosesBeforeTheOneAboveItLeavesTheHostTest()
+        {
+            var host = new DialogHostWindow(new FixedTopLevelProvider(null), DispatcherImmediate.Instance);
+            var below = new Window { Width = 50, Height = 50, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            var above = new Window { Width = 50, Height = 50, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            using var cancellation = new CancellationTokenSource();
+
+            var showingBelow = host.ShowAsync(DialogHosts.ROOT, below, () => Task.FromResult(true), cancellation.Token);
+            WpfTestHost.PumpUntil(() => below.IsVisible);
+            var showingAbove = host.ShowAsync(DialogHosts.ROOT, above, () => Task.FromResult(true), CancellationToken.None);
+            WpfTestHost.PumpUntil(() => above.IsVisible);
+
+            cancellation.Cancel();
+            WpfTestHost.PumpUntil(() => showingBelow.IsCompleted);
+
+            Assert.That(host.IsOpen(DialogHosts.ROOT), Is.True);
+            Assert.That(above.IsVisible, Is.True);
+
+            host.Close(DialogHosts.ROOT);
+            WpfTestHost.PumpUntil(() => showingAbove.IsCompleted);
+
+            Assert.That(host.IsOpen(DialogHosts.ROOT), Is.False);
+        }
+
+        [Test]
         public void CancellationClosesWindowTest()
         {
             var host = new DialogHostWindow(new FixedTopLevelProvider(null), DispatcherImmediate.Instance);

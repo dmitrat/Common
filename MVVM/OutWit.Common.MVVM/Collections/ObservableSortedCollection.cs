@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 #if NET9_0_OR_GREATER
 using System.Threading;
 #endif
@@ -59,12 +60,17 @@ namespace OutWit.Common.MVVM.Collections
             if (value == null)
                 throw new ArgumentNullException(nameof(value));
 
-            lock (m_subscriptionLock)
-            {
-                value.PropertyChanged += OnItemPropertyChanged;
-            }
+            SubscribeToItems(new[] { value });
 
-            base.Add(value);
+            try
+            {
+                base.Add(value);
+            }
+            catch
+            {
+                UnsubscribeFromRefused(new[] { value });
+                throw;
+            }
         }
 
         public override void Add(IReadOnlyCollection<TValue> items)
@@ -72,18 +78,23 @@ namespace OutWit.Common.MVVM.Collections
             if (items == null)
                 throw new ArgumentNullException(nameof(items));
 
-            lock (m_subscriptionLock)
+            foreach (var value in items)
             {
-                foreach (var value in items)
-                {
-                    if (value == null)
-                        throw new ArgumentException("Item cannot be null", nameof(items));
-
-                    value.PropertyChanged += OnItemPropertyChanged;
-                }
+                if (value == null)
+                    throw new ArgumentException("Item cannot be null", nameof(items));
             }
 
-            base.Add(items);
+            SubscribeToItems(items);
+
+            try
+            {
+                base.Add(items);
+            }
+            catch
+            {
+                UnsubscribeFromRefused(items);
+                throw;
+            }
         }
 
         public override void Clear()
@@ -158,8 +169,31 @@ namespace OutWit.Common.MVVM.Collections
             {
                 foreach (var item in items)
                 {
-                    if (item != null)
-                        item.PropertyChanged += OnItemPropertyChanged;
+                    if (item == null)
+                        continue;
+
+                    // once for an item, also when the same one is offered again
+                    item.PropertyChanged -= OnItemPropertyChanged;
+                    item.PropertyChanged += OnItemPropertyChanged;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Lets go of the items an addition that failed left outside. What the collection holds
+        /// stays observed: the part of a batch taken before the refusal, and an item that was
+        /// in it already.
+        /// </summary>
+        private void UnsubscribeFromRefused(IEnumerable<TValue> items)
+        {
+            var held = Values;
+
+            lock (m_subscriptionLock)
+            {
+                foreach (var item in items)
+                {
+                    if (!held.Any(value => ReferenceEquals(value, item)))
+                        item.PropertyChanged -= OnItemPropertyChanged;
                 }
             }
         }

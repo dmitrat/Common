@@ -14,7 +14,7 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Mock
     {
         #region Fields
 
-        private readonly Dictionary<string, Stack<Entry>> m_open = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<Entry>> m_open = new(StringComparer.Ordinal);
 
         #endregion
 
@@ -31,11 +31,11 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Mock
 
             if (!m_open.TryGetValue(host, out var stack))
             {
-                stack = new Stack<Entry>();
+                stack = new List<Entry>();
                 m_open[host] = stack;
             }
 
-            stack.Push(entry);
+            stack.Add(entry);
             ShownViews.Add(view);
 
             cancellation.Register(() => Complete(host, entry));
@@ -48,7 +48,7 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Mock
             if (!m_open.TryGetValue(host, out var stack) || stack.Count == 0)
                 return;
 
-            Complete(host, stack.Peek());
+            Complete(host, stack[^1]);
         }
 
         #endregion
@@ -63,7 +63,7 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Mock
             if (!m_open.TryGetValue(host, out var stack) || stack.Count == 0)
                 return false;
 
-            var entry = stack.Peek();
+            var entry = stack[^1];
 
             if (!await entry.CanDismiss())
                 return false;
@@ -74,13 +74,13 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Mock
 
         public object? TopView(string host = DialogHosts.ROOT)
         {
-            return m_open.TryGetValue(host, out var stack) && stack.Count > 0 ? stack.Peek().View : null;
+            return m_open.TryGetValue(host, out var stack) && stack.Count > 0 ? stack[^1].View : null;
         }
 
         private void Complete(string host, Entry entry)
         {
-            if (m_open.TryGetValue(host, out var stack) && stack.Count > 0 && ReferenceEquals(stack.Peek(), entry))
-                stack.Pop();
+            if (m_open.TryGetValue(host, out var stack))
+                stack.Remove(entry);
 
             entry.Closed.TrySetResult(true);
         }

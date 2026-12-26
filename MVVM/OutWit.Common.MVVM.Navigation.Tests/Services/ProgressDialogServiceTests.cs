@@ -152,6 +152,19 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Services
             Assert.That(viewModel.IsIndeterminate, Is.False);
         }
 
+        [Test]
+        public void LineAloneLeavesTheFractionTest()
+        {
+            using var cancellation = new CancellationTokenSource();
+            var viewModel = new ProgressDialogViewModel(new ProgressOptions(), cancellation);
+
+            viewModel.Report("the first half", 0.5);
+            viewModel.Report("still at it");
+
+            Assert.That(viewModel.Status, Is.EqualTo("still at it"));
+            Assert.That(viewModel.Progress, Is.EqualTo(0.5));
+        }
+
         #endregion
 
         #region Cancellation Tests

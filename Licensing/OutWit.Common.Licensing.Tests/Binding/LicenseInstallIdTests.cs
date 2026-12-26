@@ -107,6 +107,27 @@ namespace OutWit.Common.Licensing.Tests.Binding
             }
         }
 
+        [TestCase("")]
+        [TestCase(" \r\n")]
+        public void ABlankFileIsWrittenAnewAndStaysTest(string content)
+        {
+            // What a power cut leaves of a file that had just been written. It
+            // holds no identity, and taking it for one would leave the
+            // installation without any for good.
+            Directory.CreateDirectory(m_directory);
+            File.WriteAllText(Path.Combine(m_directory, LicenseInstallId.FILE_NAME), content);
+
+            var first = LicenseInstallId.FromFile(m_directory);
+            var second = LicenseInstallId.FromFile(m_directory);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(first, Has.Length.EqualTo(LicenseInstallId.BYTE_COUNT * 2));
+                Assert.That(second, Is.EqualTo(first));
+                Assert.That(Directory.GetFiles(m_directory, "*.tmp"), Is.Empty);
+            });
+        }
+
         [Test]
         public void NoTemporaryFileIsLeftBehindTest()
         {

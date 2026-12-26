@@ -270,11 +270,17 @@ namespace OutWit.Common.Licensing
                 isClockSuspect,
                 clockBehindBy);
 
+            // In the renewal grace no document is valid, and the product runs on
+            // the lapsed one all the same: that is the one in force.
+            var inForce = effective ?? (state.Mode == LicenseMode.Grace
+                ? documents.First(document => ReferenceEquals(document.Result, result))
+                : null);
+
             var installed = documents
                 .Select(document => LicenseSnapshotFactory.Describe(
                     document.Token,
                     document.Result,
-                    isEffective: ReferenceEquals(document, effective)))
+                    isEffective: ReferenceEquals(document, inForce)))
                 .ToList();
 
             return new Evaluation(state, installed);

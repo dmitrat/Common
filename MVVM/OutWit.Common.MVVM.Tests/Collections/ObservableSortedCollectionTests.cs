@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using OutWit.Common.MVVM.Collections;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -133,6 +134,79 @@ namespace OutWit.Common.MVVM.Tests.Collections
             item.Name = "Modified";
 
             Assert.That(propertyName, Is.EqualTo(nameof(ObservableItem.Name)));
+        }
+
+        #endregion
+
+        #region Refusal Tests
+
+        [Test]
+        public void ItemRefusedForItsKeyIsNotObservedTest()
+        {
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id);
+            var held = new ObservableItem { Id = 1, Name = "held" };
+            var refused = new ObservableItem { Id = 1, Name = "refused" };
+            var senders = new List<object?>();
+            collection.Add(held);
+            collection.CollectionContentChanged += (sender, _) => senders.Add(sender);
+
+            Assert.That(() => collection.Add(refused), Throws.ArgumentException);
+
+            refused.Name = "changed";
+            held.Name = "changed";
+
+            Assert.That(senders, Is.EqualTo(new object[] { held }));
+        }
+
+        [Test]
+        public void ItemOfferedAgainIsStillObservedOnceTest()
+        {
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id);
+            var item = new ObservableItem { Id = 1, Name = "item" };
+            var raised = 0;
+            collection.Add(item);
+            collection.CollectionContentChanged += (_, _) => raised++;
+
+            Assert.That(() => collection.Add(item), Throws.ArgumentException);
+
+            item.Name = "changed";
+
+            Assert.That(raised, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void BatchThatIsRefusedIsObservedAsFarAsItIsHeldTest()
+        {
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id);
+            var held = new ObservableItem { Id = 1, Name = "held" };
+            var taken = new ObservableItem { Id = 2, Name = "taken" };
+            var refused = new ObservableItem { Id = 1, Name = "refused" };
+            var never = new ObservableItem { Id = 3, Name = "never reached" };
+            var senders = new List<object?>();
+            collection.Add(held);
+            collection.CollectionContentChanged += (sender, _) => senders.Add(sender);
+
+            Assert.That(() => collection.Add(new[] { taken, refused, never }), Throws.ArgumentException);
+
+            foreach (var item in new[] { held, taken, refused, never })
+                item.Name = "changed";
+
+            Assert.That(senders, Is.EqualTo(collection.Values));
+        }
+
+        [Test]
+        public void BatchWithANullIsNotObservedAtAllTest()
+        {
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id);
+            var item = new ObservableItem { Id = 1, Name = "item" };
+            var raised = 0;
+            collection.CollectionContentChanged += (_, _) => raised++;
+
+            Assert.That(() => collection.Add(new[] { item, null! }), Throws.ArgumentException);
+
+            item.Name = "changed";
+
+            Assert.That(raised, Is.Zero);
         }
 
         #endregion

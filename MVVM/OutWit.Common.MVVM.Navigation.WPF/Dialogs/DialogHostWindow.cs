@@ -29,7 +29,8 @@ namespace OutWit.Common.MVVM.Navigation.WPF.Dialogs
 
         #region Fields
 
-        private readonly Dictionary<string, Stack<Entry>> m_open = new(StringComparer.Ordinal);
+        // the dialogs of a host, the topmost last; not a stack, because one below may close first
+        private readonly Dictionary<string, List<Entry>> m_open = new(StringComparer.Ordinal);
 
         private readonly ITopLevelProvider m_topLevels;
         private readonly IDispatcher m_dispatcher;
@@ -55,7 +56,7 @@ namespace OutWit.Common.MVVM.Navigation.WPF.Dialogs
 
         public bool IsOpen(string host)
         {
-            return m_open.TryGetValue(host, out var stack) && stack.Count > 0;
+            return m_open.TryGetValue(host, out var entries) && entries.Count > 0;
         }
 
         public async Task ShowAsync(string host, object view, Func<Task<bool>> canDismiss, CancellationToken cancellation)
@@ -107,8 +108,8 @@ namespace OutWit.Common.MVVM.Navigation.WPF.Dialogs
 
         public void Close(string host)
         {
-            if (m_open.TryGetValue(host, out var stack) && stack.Count > 0)
-                stack.Peek().CloseByHost();
+            if (m_open.TryGetValue(host, out var entries) && entries.Count > 0)
+                entries[entries.Count - 1].CloseByHost();
         }
 
         #endregion
@@ -117,24 +118,23 @@ namespace OutWit.Common.MVVM.Navigation.WPF.Dialogs
 
         private void Push(string host, Entry entry)
         {
-            if (!m_open.TryGetValue(host, out var stack))
+            if (!m_open.TryGetValue(host, out var entries))
             {
-                stack = new Stack<Entry>();
-                m_open[host] = stack;
+                entries = new List<Entry>();
+                m_open[host] = entries;
             }
 
-            stack.Push(entry);
+            entries.Add(entry);
         }
 
         private void Pop(string host, Entry entry)
         {
-            if (!m_open.TryGetValue(host, out var stack))
+            if (!m_open.TryGetValue(host, out var entries))
                 return;
 
-            if (stack.Count > 0 && ReferenceEquals(stack.Peek(), entry))
-                stack.Pop();
+            entries.Remove(entry);
 
-            if (stack.Count == 0)
+            if (entries.Count == 0)
                 m_open.Remove(host);
         }
 

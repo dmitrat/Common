@@ -89,6 +89,33 @@ namespace OutWit.Common.MVVM.Navigation.Avalonia.Tests.Dialogs
         }
 
         [AvaloniaTest]
+        public async Task DialogThatClosesBeforeTheOneAboveItLeavesTheHostTest()
+        {
+            var owner = new Window();
+            owner.Show();
+            var host = new DialogHostWindow(new FixedTopLevelProvider(owner), DispatcherImmediate.Instance);
+            using var cancellation = new CancellationTokenSource();
+
+            var showingBelow = host.ShowAsync(DialogHosts.ROOT, new Window(), () => Task.FromResult(true), cancellation.Token);
+            await Task.Yield();
+            var showingAbove = host.ShowAsync(DialogHosts.ROOT, new Window(), () => Task.FromResult(true), CancellationToken.None);
+            await Task.Yield();
+
+            cancellation.Cancel();
+            await showingBelow;
+
+            Assert.That(host.IsOpen(DialogHosts.ROOT), Is.True);
+            Assert.That(showingAbove.IsCompleted, Is.False);
+
+            host.Close(DialogHosts.ROOT);
+            await showingAbove;
+
+            Assert.That(host.IsOpen(DialogHosts.ROOT), Is.False);
+
+            owner.Close();
+        }
+
+        [AvaloniaTest]
         public async Task CancellationClosesWindowTest()
         {
             var owner = new Window();

@@ -92,7 +92,7 @@ namespace OutWit.Common.Licensing.Snapshot
         /// <summary>What this document alone validated as.</summary>
         public LicenseStatus Status { get; init; } = LicenseStatus.Missing;
 
-        /// <summary>True for the one document currently in force, if any.</summary>
+        /// <summary>True for the one document currently in force, if any: a lapsed one too, while the renewal grace runs on it.</summary>
         public bool IsEffective { get; init; }
 
         #endregion

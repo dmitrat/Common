@@ -42,8 +42,8 @@ namespace OutWit.Common.MVVM.Navigation.Model
         OutletNotFound,
 
         /// <summary>
-        /// An exception escaped view model creation, or OnNavigatedFrom/OnNavigatedTo
-        /// after the point of no return. See <see cref="NavigationResult.Error"/>.
+        /// An exception escaped a guard or view model creation, and nothing changed; or
+        /// OnNavigatedFrom/OnNavigatedTo after the point of no return. See <see cref="NavigationResult.Error"/>.
         /// </summary>
         Failed
     }

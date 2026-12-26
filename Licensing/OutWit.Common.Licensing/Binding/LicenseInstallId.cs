@@ -74,6 +74,12 @@ namespace OutWit.Common.Licensing.Binding
         /// worse than one that is absent — an absent factor fails the licence
         /// visibly, a shifting one fails it mysteriously.
         /// </para>
+        /// <para>
+        /// A file that is there and blank holds no identity, so nothing is lost
+        /// by writing one over it. A power cut leaves such a file behind, and
+        /// taking it for an answer would leave the installation without an
+        /// identity for good.
+        /// </para>
         /// </summary>
         public static string FromFile(string directory)
         {
@@ -97,8 +103,17 @@ namespace OutWit.Common.Licensing.Binding
 
                 if (File.Exists(path))
                 {
-                    File.Delete(temporary);
-                    return Read(path);
+                    // Read again, not remembered: another replica may have
+                    // written its id since, and that one is to stay.
+                    var present = File.ReadAllText(path).Trim();
+
+                    if (present.Length > 0)
+                    {
+                        File.Delete(temporary);
+                        return present;
+                    }
+
+                    File.Delete(path);
                 }
 
                 File.Move(temporary, path);

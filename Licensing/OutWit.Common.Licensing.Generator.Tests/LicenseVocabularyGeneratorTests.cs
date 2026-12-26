@@ -125,6 +125,19 @@ namespace OutWit.Common.Licensing.Generator.Tests
             Assert.That(refusal.GetMessage(), Does.Contain($"at offset {descriptor.IndexOf("/*")}"));
         }
 
+        [TestCase("ZZZZ")]
+        [TestCase(" 41 ")]
+        [TestCase("+041")]
+        public void EscapeThatIsNoNumberSaysWhereItStandsTest(string digits)
+        {
+            var descriptor = "{ \"product\": \"Wit\\u" + digits + "\" }";
+
+            Run(m_generator, Files(("witsweep.product.json", descriptor)), out var diagnostics);
+
+            var refusal = diagnostics.Single(diagnostic => diagnostic.Id == "OWL001");
+            Assert.That(refusal.GetMessage(), Does.Contain($"at offset {descriptor.IndexOf(digits, StringComparison.Ordinal)}"));
+        }
+
         [Test]
         public void MissingProductIsAnErrorTest()
         {

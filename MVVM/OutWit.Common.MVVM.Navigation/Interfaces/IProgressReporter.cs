@@ -12,7 +12,7 @@ namespace OutWit.Common.MVVM.Navigation.Interfaces
         /// Reports what the operation is doing now, and optionally how far along it is.
         /// </summary>
         /// <param name="status">A line for the user; null leaves the previous one.</param>
-        /// <param name="progress">Fraction between 0 and 1; null means "no idea yet", which the dialog shows as indeterminate.</param>
+        /// <param name="progress">Fraction between 0 and 1; null leaves the previous one, so that the line can change alone.</param>
         void Report(string? status, double? progress = null);
 
         /// <summary>
@@ -31,7 +31,7 @@ namespace OutWit.Common.MVVM.Navigation.Interfaces
         string? Status { get; }
 
         /// <summary>
-        /// The last reported fraction, or null while the operation is indeterminate.
+        /// The last reported fraction, or null until the first one: the dialog shows the operation as indeterminate till then.
         /// </summary>
         double? Progress { get; }
 

@@ -237,8 +237,13 @@ namespace OutWit.Common.Licensing.Generator.Json
                         if (m_position + 4 > m_text.Length)
                             throw Fail("a truncated \\u escape");
 
-                        builder.Append((char)ushort.Parse(m_text.Substring(m_position, 4), NumberStyles.HexNumber,
-                            CultureInfo.InvariantCulture));
+                        var digits = m_text.Substring(m_position, 4);
+
+                        // The specifier alone: HexNumber would let blanks stand for digits.
+                        if (!ushort.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code))
+                            throw Fail($"'\\u{digits}' is not an escape");
+
+                        builder.Append((char)code);
 
                         m_position += 4;
                         break;
