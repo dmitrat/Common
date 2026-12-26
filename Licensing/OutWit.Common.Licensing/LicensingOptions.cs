@@ -134,10 +134,12 @@ namespace OutWit.Common.Licensing
         #region Tools
 
         /// <summary>
-        /// Derives a three-letter display marker from the product name.
+        /// Derives a short display marker from the product name.
         /// <para>
-        /// Built from the initials of the name's capitalised parts, padded from
-        /// the last part — <c>WitSweep</c> becomes <c>WSW</c>, <c>WitCloud</c>
+        /// Built from the initials of the name's capitalised parts, one for each,
+        /// and padded from the last part up to three letters. A name of four parts
+        /// has four letters, and it stays so: the marker opens the fingerprint a
+        /// customer reads out. <c>WitSweep</c> becomes <c>WSW</c>, <c>WitCloud</c>
         /// becomes <c>WCL</c>. Simply taking the first three letters would give
         /// every product in a family the same marker (<c>WIT</c>), which defeats
         /// the entire point of having one.

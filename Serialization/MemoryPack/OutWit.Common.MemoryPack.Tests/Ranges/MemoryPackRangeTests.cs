@@ -33,6 +33,27 @@ namespace OutWit.Common.MemoryPack.Tests.Ranges
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var range = new MemoryPackRange<double>(1, 2);
+
+            Assert.That(range.Is(new MemoryPackRange<double>(1.05, 1.95), 0.1), Is.True);
+            Assert.That(range.Is(new MemoryPackRange<double>(1.05, 1.95), 0.01), Is.False);
+            Assert.That(range.Is(new MemoryPackRange<double>(1, 2.5), 0.1), Is.False);
+            Assert.That(range.Is(new MemoryPackRange<double>(0.5, 2), 0.1), Is.False);
+            Assert.That(range.Is(new MemoryPackRange<double>(1, 2), 0), Is.True);
+        }
+
+        [Test]
+        public void IsOfWhatHasNoToleranceIsExactTest()
+        {
+            var range = new MemoryPackRange<int>(1, 3);
+
+            Assert.That(range.Is(new MemoryPackRange<int>(1, 3), 5), Is.True);
+            Assert.That(range.Is(new MemoryPackRange<int>(1, 4), 5), Is.False);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var range1 = new MemoryPackRange<int>(1, 2);

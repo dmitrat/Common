@@ -19,7 +19,7 @@ namespace OutWit.Common.MVVM.Navigation.Services
     {
         #region Fields
 
-        private readonly Dictionary<string, Stack<DialogSession>> m_sessions = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<DialogSession>> m_sessions = new(StringComparer.Ordinal);
 
         private readonly IServiceProvider m_provider;
         private readonly IViewFactory m_viewFactory;
@@ -187,30 +187,30 @@ namespace OutWit.Common.MVVM.Navigation.Services
 
         private void Push(DialogSession session)
         {
-            if (!m_sessions.TryGetValue(session.Host, out var stack))
+            if (!m_sessions.TryGetValue(session.Host, out var sessions))
             {
-                stack = new Stack<DialogSession>();
-                m_sessions[session.Host] = stack;
+                sessions = new List<DialogSession>();
+                m_sessions[session.Host] = sessions;
             }
 
-            stack.Push(session);
+            sessions.Add(session);
         }
 
         private void Pop(DialogSession session)
         {
-            if (!m_sessions.TryGetValue(session.Host, out var stack))
+            if (!m_sessions.TryGetValue(session.Host, out var sessions))
                 return;
 
-            if (stack.Count > 0 && ReferenceEquals(stack.Peek(), session))
-                stack.Pop();
+            // from wherever it stands: a dialog below may close before the one above it
+            sessions.Remove(session);
 
-            if (stack.Count == 0)
+            if (sessions.Count == 0)
                 m_sessions.Remove(session.Host);
         }
 
         private DialogSession? Peek(string host)
         {
-            return m_sessions.TryGetValue(host, out var stack) && stack.Count > 0 ? stack.Peek() : null;
+            return m_sessions.TryGetValue(host, out var sessions) && sessions.Count > 0 ? sessions[sessions.Count - 1] : null;
         }
 
         private void CloseSafely(string host)

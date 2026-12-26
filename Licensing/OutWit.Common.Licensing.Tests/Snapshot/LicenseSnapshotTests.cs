@@ -194,6 +194,35 @@ namespace OutWit.Common.Licensing.Tests.Snapshot
         }
 
         [Test]
+        public async Task LapsedDocumentIsInForceWhileTheGraceRunsOnItTest()
+        {
+            var service = await CreateAsync(grace: TimeSpan.FromDays(14));
+
+            var lapsed = LicenseTestContext.Payload(notBefore: NOW.AddYears(-1), expires: NOW.AddDays(1));
+            var staged = LicenseTestContext.Payload(notBefore: NOW.AddDays(30), expires: NOW.AddYears(1));
+
+            await service.InstallAsync(m_context.Issue(lapsed));
+            await service.InstallAsync(m_context.Issue(staged));
+
+            m_clock = NOW.AddDays(5);
+            await service.ReloadAsync();
+            var inGrace = service.Snapshot;
+
+            m_clock = NOW.AddDays(20);
+            await service.ReloadAsync();
+            var afterwards = service.Snapshot;
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(inGrace.Mode, Is.EqualTo(LicenseMode.Grace));
+                Assert.That(inGrace.Installed.Single(document => document.IsEffective).Id, Is.EqualTo(lapsed.Id),
+                    "The product runs on it, so a panel must not say that no licence is in force.");
+                Assert.That(afterwards.Mode, Is.EqualTo(LicenseMode.Restricted));
+                Assert.That(afterwards.Installed.Any(document => document.IsEffective), Is.False);
+            });
+        }
+
+        [Test]
         public async Task UnreadableDocumentIsListedRatherThanSwallowedTest()
         {
             var service = await CreateAsync();
@@ -240,7 +269,7 @@ namespace OutWit.Common.Licensing.Tests.Snapshot
 
         #region Tools
 
-        private async Task<LicenseService> CreateAsync(Action<Vocabulary.LicenseVocabulary>? declares = null)
+        private async Task<LicenseService> CreateAsync(Action<Vocabulary.LicenseVocabulary>? declares = null, TimeSpan grace = default)
         {
             var options = new LicensingOptions()
                 .ForProduct(LicenseTestContext.PRODUCT, new Version(1, 5, 0))
@@ -251,6 +280,9 @@ namespace OutWit.Common.Licensing.Tests.Snapshot
 
             if (declares != null)
                 options.Declares(declares);
+
+            if (grace > TimeSpan.Zero)
+                options.WithGrace(grace);
 
             var service = new LicenseService(options);
             await service.ReloadAsync();

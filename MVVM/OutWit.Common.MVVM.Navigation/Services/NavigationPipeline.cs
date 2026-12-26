@@ -105,7 +105,9 @@ namespace OutWit.Common.MVVM.Navigation.Services
 
                 try
                 {
-                    using (var linked = CancellationTokenSource.CreateLinkedTokenSource(request.Cancellation, ticket.Token))
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(request.Cancellation, ticket.Token);
+
+                    try
                     {
                         var token = linked.Token;
 
@@ -161,6 +163,16 @@ namespace OutWit.Common.MVVM.Navigation.Services
 
                         if (token.IsCancellationRequested)
                             return Result(request, NavigationStatus.Cancelled);
+                    }
+                    catch (OperationCanceledException) when (linked.IsCancellationRequested)
+                    {
+                        return Result(request, NavigationStatus.Cancelled);
+                    }
+                    catch (Exception e)
+                    {
+                        // a guard threw: it has not said yes, and the caller is promised a result
+                        m_logger?.LogError(e, "Navigation to {Route} in {Outlet}: a guard failed", route.Key, outlet.Name);
+                        return Result(request, NavigationStatus.Failed, e);
                     }
 
                     // ───── point of no return ─────

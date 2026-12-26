@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using OutWit.Common.Settings.Configuration;
 
 namespace OutWit.Common.Settings.Database
@@ -38,6 +39,15 @@ namespace OutWit.Common.Settings.Database
         #endregion
 
         #region Functions
+
+        /// <summary>
+        /// EF Core keeps one model for a type of context, and the tables here depend on the
+        /// scope: the context asks for a key that knows it, whoever makes the context.
+        /// </summary>
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            optionsBuilder.ReplaceService<IModelCacheKeyFactory, SettingsScopedModelCacheKeyFactory>();
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

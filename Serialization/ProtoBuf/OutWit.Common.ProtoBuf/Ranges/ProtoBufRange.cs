@@ -4,6 +4,7 @@ using ProtoBuf;
 using OutWit.Common.Abstract;
 using OutWit.Common.Aspects;
 using OutWit.Common.Interfaces;
+using OutWit.Common.Values;
 
 namespace OutWit.Common.ProtoBuf.Ranges
 {
@@ -47,8 +48,13 @@ namespace OutWit.Common.ProtoBuf.Ranges
             if (!(modelBase is ProtoBufRange<TValue> range))
                 return false;
 
-            return range.From.CompareTo(From) == 0 && 
-                   range.To.CompareTo(To) == 0;
+            return IsSame(From, range.From, tolerance) &&
+                   IsSame(To, range.To, tolerance);
+        }
+
+        private static bool IsSame(TValue first, TValue second, double tolerance)
+        {
+            return first.CompareTo(second) == 0 || first.Check(second, tolerance);
         }
 
         public override ModelBase Clone()

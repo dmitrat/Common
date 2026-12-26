@@ -116,10 +116,18 @@ namespace OutWit.Common.Licensing
         /// Handing a demo a grace period would just be a longer demo, decided in
         /// the wrong place.
         /// </para>
+        /// <para>
+        /// Nor does a licence refused for anything but its term: no amount of
+        /// waiting mends a wrong version or a foreign machine, so there is no
+        /// instant to name.
+        /// </para>
         /// </summary>
         private static DateTime? ResolveGraceEnd(LicenseValidationResult result, bool isDemo, TimeSpan grace)
         {
             if (isDemo || grace <= TimeSpan.Zero)
+                return null;
+
+            if (result.Status is not (LicenseStatus.Valid or LicenseStatus.Expired))
                 return null;
 
             return result.Payload?.ExpiresUtc?.Add(grace);

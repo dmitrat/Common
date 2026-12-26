@@ -92,6 +92,8 @@ navigation, and the instance and the scope are disposed when the next one is sho
 4. Global guards are asked `CanNavigateFromAsync`, then the current view model.
 5. Global guards are asked `CanNavigateToAsync` — before the target view model exists.
 6. The target view model is created (or taken from the cache) and asked `CanNavigateToAsync`.
+   A guard that throws has not agreed: the navigation is `Failed` with the exception in `Error`,
+   and the outlet stays as it was.
 7. **Point of no return.** From here the navigation commits.
 8. Current view model: `OnNavigatedFromAsync`. Outlet content, route, parameters and journal
    change. The previous Transient view model is disposed. `Navigated` is raised.

@@ -53,7 +53,6 @@ namespace OutWit.Common.Settings.Database
             {
                 var builder = new DbContextOptionsBuilder<SettingsScopedDbContext>();
                 configure(builder);
-                builder.ReplaceService<IModelCacheKeyFactory, SettingsScopedModelCacheKeyFactory>();
 
                 var context = new SettingsScopedDbContext(builder.Options, scope, userId);
 

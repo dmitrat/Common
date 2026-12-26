@@ -33,6 +33,27 @@ namespace OutWit.Common.ProtoBuf.Tests.Ranges
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var range = new ProtoBufRange<double>(1, 2);
+
+            Assert.That(range.Is(new ProtoBufRange<double>(1.05, 1.95), 0.1), Is.True);
+            Assert.That(range.Is(new ProtoBufRange<double>(1.05, 1.95), 0.01), Is.False);
+            Assert.That(range.Is(new ProtoBufRange<double>(1, 2.5), 0.1), Is.False);
+            Assert.That(range.Is(new ProtoBufRange<double>(0.5, 2), 0.1), Is.False);
+            Assert.That(range.Is(new ProtoBufRange<double>(1, 2), 0), Is.True);
+        }
+
+        [Test]
+        public void IsOfWhatHasNoToleranceIsExactTest()
+        {
+            var range = new ProtoBufRange<int>(1, 3);
+
+            Assert.That(range.Is(new ProtoBufRange<int>(1, 3), 5), Is.True);
+            Assert.That(range.Is(new ProtoBufRange<int>(1, 4), 5), Is.False);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var range1 = new ProtoBufRange<int>(1, 2);

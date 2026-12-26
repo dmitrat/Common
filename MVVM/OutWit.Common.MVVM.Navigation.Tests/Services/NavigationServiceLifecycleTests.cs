@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -16,6 +17,7 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Services
         private const string FIRST = "first";
         private const string SECOND = "second";
         private const string TRANSIENT = "transient";
+        private const string THROWING = "throwing";
 
         #endregion
 
@@ -39,6 +41,7 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Services
                 nav.AddRoute<AwareViewModel>(FIRST);
                 nav.AddRoute<AwareSecondViewModel>(SECOND);
                 nav.AddRoute<TransientViewModel>(TRANSIENT, NavigationRouteMode.Transient);
+                nav.AddRoute<GuardThrowingViewModel>(THROWING, NavigationRouteMode.Transient);
                 nav.AddGuard<GlobalGuard>();
             });
 
@@ -210,6 +213,71 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Services
             await m_navigation.NavigateAsync(TRANSIENT);
 
             Assert.That(m_log.Count("Transient#" + ExtractLastTransientId() + ".Disposed"), Is.EqualTo(1));
+        }
+
+        [TestCase("Global.From")]
+        [TestCase("Current.From")]
+        [TestCase("Global.To")]
+        public async Task GuardThatThrowsFailsTheNavigationAndLeavesTheOutletTest(string which)
+        {
+            await m_navigation.NavigateAsync(FIRST);
+            var first = (AwareViewModel)m_navigation.Outlet().Content!;
+            var error = new InvalidOperationException("the guard broke");
+            NavigationResult? failed = null;
+            m_navigation.NavigationFailed += (_, failure) => failed = failure;
+
+            if (which == "Global.From")
+                GlobalGuard.AllowFrom = _ => throw error;
+            else if (which == "Current.From")
+                first.CanNavigateFrom = _ => throw error;
+            else
+                GlobalGuard.AllowTo = _ => throw error;
+
+            var result = await m_navigation.NavigateAsync(SECOND);
+
+            Assert.That(result.Status, Is.EqualTo(NavigationStatus.Failed));
+            Assert.That(result.Error, Is.SameAs(error));
+            Assert.That(failed, Is.SameAs(result));
+            Assert.That(m_navigation.Outlet().Content, Is.SameAs(first));
+
+            // the outlet is free again: the next one, asked of a guard that is well, goes through
+            GlobalGuard.AllowFrom = _ => true;
+            GlobalGuard.AllowTo = _ => true;
+            first.CanNavigateFrom = _ => true;
+
+            Assert.That((await m_navigation.NavigateAsync(SECOND)).Status, Is.EqualTo(NavigationStatus.Success));
+        }
+
+        [Test]
+        public async Task TargetThatThrowsWhenAskedFailsAndIsDisposedTest()
+        {
+            await m_navigation.NavigateAsync(FIRST);
+            var first = m_navigation.Outlet().Content;
+            GuardThrowingViewModel.Disposed = 0;
+
+            var result = await m_navigation.NavigateAsync(THROWING);
+
+            Assert.That(result.Status, Is.EqualTo(NavigationStatus.Failed));
+            Assert.That(result.Error, Is.InstanceOf<InvalidOperationException>());
+            Assert.That(m_navigation.Outlet().Content, Is.SameAs(first));
+            Assert.That(GuardThrowingViewModel.Disposed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task GuardThatGivesUpOnTheTokenIsACancellationTest()
+        {
+            await m_navigation.NavigateAsync(FIRST);
+            using var cancellation = new CancellationTokenSource();
+            GlobalGuard.AllowTo = _ =>
+            {
+                cancellation.Cancel();
+                throw new OperationCanceledException(cancellation.Token);
+            };
+
+            var result = await m_navigation.NavigateAsync(SECOND, cancellation: cancellation.Token);
+
+            Assert.That(result.Status, Is.EqualTo(NavigationStatus.Cancelled));
+            Assert.That(result.Error, Is.Null);
         }
 
         [Test]

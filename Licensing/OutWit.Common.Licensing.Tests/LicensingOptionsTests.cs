@@ -17,6 +17,7 @@ namespace OutWit.Common.Licensing.Tests
         [TestCase("WitLicense", "WLI")]
         [TestCase("OutWit.Cloud", "OWC")]
         [TestCase("Sweep", "SWE")]
+        [TestCase("OutWitCloudAgent", "OWCA")]
         [TestCase("AB", "AB")]
         [TestCase("", "")]
         public void PrefixIsDerivedFromCapitalisedPartsTest(string product, string expected)

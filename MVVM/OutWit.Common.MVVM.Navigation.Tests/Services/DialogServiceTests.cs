@@ -208,6 +208,30 @@ namespace OutWit.Common.MVVM.Navigation.Tests.Services
         }
 
         [Test]
+        public async Task DialogThatClosesBeforeTheOneAboveItIsForgottenTest()
+        {
+            m_host.SupportsNesting = true;
+            using var cancellation = new CancellationTokenSource();
+            var below = new DialogViewModel();
+            var above = new DialogViewModel();
+
+            var pendingBelow = m_dialogs.ShowAsync(below, cancellation: cancellation.Token);
+            var pendingAbove = m_dialogs.ShowAsync(above);
+
+            cancellation.Cancel();
+            await pendingBelow;
+
+            above.RequestClose(DialogResult<string>.Confirmed("a"));
+            await pendingAbove;
+
+            var asked = below.CanCloseCalls;
+            m_dialogs.Close();
+
+            Assert.That(m_dialogs.IsOpen(), Is.False);
+            Assert.That(below.CanCloseCalls, Is.EqualTo(asked), "a dialog that is gone is asked nothing");
+        }
+
+        [Test]
         public async Task HostsAreIndependentTest()
         {
             var first = new DialogViewModel();
