@@ -34,6 +34,18 @@ namespace OutWit.Common.MessagePack.Tests.Values
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var value = new MessagePackValueInSet<double>(1, 1, 2);
+
+            Assert.That(value.Is(new MessagePackValueInSet<double>(1.05, 1, 2), 0.1), Is.True);
+            Assert.That(value.Is(new MessagePackValueInSet<double>(1, 1, 1.95), 0.1), Is.True);
+            Assert.That(value.Is(new MessagePackValueInSet<double>(1.05, 1, 2), 0.01), Is.False);
+            Assert.That(value.Is(new MessagePackValueInSet<double>(1, 1, 1.95), 0.01), Is.False);
+            Assert.That(value.Is(new MessagePackValueInSet<double>(1, 1, 2), 0), Is.True);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var value1 = new MessagePackValueInSet<int>(1, 1, 2, 3);

@@ -35,6 +35,31 @@ namespace OutWit.Common.MemoryPack.Tests.Collections
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var collection = new MemoryPackSet<double>(1, 2);
+
+            Assert.That(collection.Is(new MemoryPackSet<double>(1.05, 1.95), 0.1), Is.True);
+            Assert.That(collection.Is(new MemoryPackSet<double>(1.05, 1.95), 0.01), Is.False);
+            Assert.That(collection.Is(new MemoryPackSet<double>(1, 2.5), 0.1), Is.False);
+            Assert.That(collection.Is(new MemoryPackSet<double>(1, 2, 3), 0.1), Is.False);
+            Assert.That(collection.Is(new MemoryPackSet<double>(1), 0.1), Is.False);
+            Assert.That(collection.Is(new MemoryPackSet<double>(1, 2), 0), Is.True);
+        }
+
+        [Test]
+        public void IsOfWhatHasNoToleranceIsExactTest()
+        {
+            Assert.That(new MemoryPackSet<int>(1, 3).Is(new MemoryPackSet<int>(1, 3), 5), Is.True);
+            Assert.That(new MemoryPackSet<int>(1, 3).Is(new MemoryPackSet<int>(1, 4), 5), Is.False);
+            Assert.That(new MemoryPackSet<string>("a", "b").Is(new MemoryPackSet<string>("a", "b"), 5), Is.True);
+            Assert.That(new MemoryPackSet<string>("a", "b").Is(new MemoryPackSet<string>("a", "c"), 5), Is.False);
+            Assert.That(new MemoryPackSet<string>("a", null).Is(new MemoryPackSet<string>("a", null), 5), Is.True);
+            Assert.That(new MemoryPackSet<string>("a", null).Is(new MemoryPackSet<string>("a", "b"), 5), Is.False);
+            Assert.That(new MemoryPackSet<decimal>(1, 2).Is(new MemoryPackSet<decimal>(1, 2), 0), Is.True);
+        }
+
+        [Test]
         public void MessagePackSerializationTests()
         {
             var collection = new MemoryPackSet<int>(1, 2, 3, 4, 5);

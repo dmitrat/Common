@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MemoryPack;
 using OutWit.Common.Abstract;
-using OutWit.Common.Collections;
+using OutWit.Common.Values;
 
 namespace OutWit.Common.MemoryPack.Collections
 {
@@ -79,7 +79,15 @@ namespace OutWit.Common.MemoryPack.Collections
             if (!(modelBase is MemoryPackSet<TValue> collection))
                 return false;
 
-            return Inner.Is(collection.Inner);
+            if (Inner.Count != collection.Inner.Count)
+                return false;
+
+            return Inner.Zip(collection.Inner, (first, second) => IsSame(first, second, tolerance)).All(same => same);
+        }
+
+        private static bool IsSame(TValue first, TValue second, double tolerance)
+        {
+            return Equals(first, second) || first.Check(second, tolerance);
         }
 
         public override ModelBase Clone()

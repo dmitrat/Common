@@ -40,6 +40,16 @@ namespace OutWit.Common.MemoryPack.Tests.Ranges
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var set = new MemoryPackRangeSet<double>(new MemoryPackRange<double>(1, 2), new MemoryPackRange<double>(3, 4));
+            var near = new MemoryPackRangeSet<double>(new MemoryPackRange<double>(1.05, 2), new MemoryPackRange<double>(3, 3.95));
+
+            Assert.That(set.Is(near, 0.1), Is.True);
+            Assert.That(set.Is(near, 0.01), Is.False);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var set1 = new MemoryPackRangeSet<int>(new MemoryPackRange<int>(1, 2), new MemoryPackRange<int>(3, 4));
