@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using OutWit.Common.MVVM.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -207,6 +208,73 @@ namespace OutWit.Common.MVVM.Tests.Collections
             item.Name = "changed";
 
             Assert.That(raised, Is.Zero);
+        }
+
+        #endregion
+
+        #region Reset Tests
+
+        [Test]
+        public void ResetObservesTheNewItemsTest()
+        {
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id);
+            var item = new ObservableItem { Id = 1, Name = "item" };
+            var senders = new List<object?>();
+            collection.CollectionContentChanged += (sender, _) => senders.Add(sender);
+
+            collection.Reset(new[] { item });
+            item.Name = "changed";
+
+            Assert.That(senders, Is.EqualTo(new object[] { item }));
+        }
+
+        [Test]
+        public void ResetLetsGoOfTheOldItemsTest()
+        {
+            var stays = new ObservableItem { Id = 1, Name = "stays" };
+            var goes = new ObservableItem { Id = 2, Name = "goes" };
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id, new[] { stays, goes });
+            var senders = new List<object?>();
+            collection.CollectionContentChanged += (sender, _) => senders.Add(sender);
+
+            collection.Reset(new[] { stays });
+            goes.Name = "changed";
+            stays.Name = "changed";
+
+            Assert.That(senders, Is.EqualTo(new object[] { stays }));
+        }
+
+        [Test]
+        public void ResetThatIsRefusedLeavesTheOldItemsObservedTest()
+        {
+            var held = new ObservableItem { Id = 1, Name = "held" };
+            var first = new ObservableItem { Id = 2, Name = "first" };
+            var second = new ObservableItem { Id = 2, Name = "second" };
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id, new[] { held });
+            var senders = new List<object?>();
+            collection.CollectionContentChanged += (sender, _) => senders.Add(sender);
+
+            Assert.That(() => collection.Reset(new[] { first, second }), Throws.ArgumentException);
+
+            foreach (var item in new[] { first, second, held })
+                item.Name = "changed";
+
+            Assert.That(collection.Values, Is.EqualTo(new[] { held }));
+            Assert.That(senders, Is.EqualTo(new object[] { held }));
+        }
+
+        [Test]
+        public void ConstructorObservesWhatItHoldsWhenItemsAreMadeAnewAtEveryPassTest()
+        {
+            var items = Enumerable.Range(1, 2).Select(id => new ObservableItem { Id = id, Name = "item" });
+            var collection = new ObservableSortedCollection<int, ObservableItem>(x => x.Id, items);
+            var raised = 0;
+            collection.CollectionContentChanged += (_, _) => raised++;
+
+            foreach (var item in collection.Values)
+                item.Name = "changed";
+
+            Assert.That(raised, Is.EqualTo(2));
         }
 
         #endregion

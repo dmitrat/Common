@@ -62,7 +62,13 @@ namespace OutWit.Common.MVVM.Collections
 
         #region Functions
 
-        public void Reset(IEnumerable<TValue> values)
+        /// <summary>
+        /// Puts other items in the place of those the collection holds.
+        /// </summary>
+        /// <param name="values">The items to hold from now on.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="values"/> is null.</exception>
+        /// <exception cref="ArgumentException">Two items have one key. The collection stays as it was.</exception>
+        public virtual void Reset(IEnumerable<TValue> values)
         {
             if (values == null)
                 throw new ArgumentNullException(nameof(values));
@@ -93,6 +99,13 @@ namespace OutWit.Common.MVVM.Collections
             ItemsAdded?.Invoke(this, new[] { item });
         }
 
+        /// <summary>
+        /// Adds items one after another. An item that is refused ends the addition: those before it
+        /// stay in the collection, and <see cref="Count"/> and <see cref="ItemsAdded"/> tell of them.
+        /// </summary>
+        /// <param name="items">The items to add.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="items"/> is null.</exception>
+        /// <exception cref="ArgumentException">An item is null, or its key is taken.</exception>
         public virtual void Add(IReadOnlyCollection<TValue> items)
         {
             if (items == null)
@@ -101,21 +114,17 @@ namespace OutWit.Common.MVVM.Collections
             if (items.Count == 0)
                 return;
 
-            lock (m_lock)
+            var taken = new List<TValue>(items.Count);
+
+            try
             {
-                foreach (var item in items)
-                {
-                    if (item == null)
-                        throw new ArgumentException("Item cannot be null", nameof(items));
-
-                    var key = m_keyGetter(item);
-                    m_inner.Add(key, item);
-                }
-
-                Count = m_inner.Count;
+                AddInner(items, taken);
             }
-
-            ItemsAdded?.Invoke(this, items);
+            finally
+            {
+                if (taken.Count > 0)
+                    ItemsAdded?.Invoke(this, taken);
+            }
         }
 
         public virtual void Clear()
@@ -267,6 +276,29 @@ namespace OutWit.Common.MVVM.Collections
                     throw new ArgumentOutOfRangeException(nameof(index));
 
                 return m_inner.Values[index];
+            }
+        }
+
+        private void AddInner(IReadOnlyCollection<TValue> items, List<TValue> taken)
+        {
+            lock (m_lock)
+            {
+                try
+                {
+                    foreach (var item in items)
+                    {
+                        if (item == null)
+                            throw new ArgumentException("Item cannot be null", nameof(items));
+
+                        var key = m_keyGetter(item);
+                        m_inner.Add(key, item);
+                        taken.Add(item);
+                    }
+                }
+                finally
+                {
+                    Count = m_inner.Count;
+                }
             }
         }
 

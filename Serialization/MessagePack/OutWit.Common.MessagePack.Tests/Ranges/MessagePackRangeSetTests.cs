@@ -40,6 +40,16 @@ namespace OutWit.Common.MessagePack.Tests.Ranges
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var set = new MessagePackRangeSet<double>(new MessagePackRange<double>(1, 2), new MessagePackRange<double>(3, 4));
+            var near = new MessagePackRangeSet<double>(new MessagePackRange<double>(1.05, 2), new MessagePackRange<double>(3, 3.95));
+
+            Assert.That(set.Is(near, 0.1), Is.True);
+            Assert.That(set.Is(near, 0.01), Is.False);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var set1 = new MessagePackRangeSet<int>(new MessagePackRange<int>(1, 2), new MessagePackRange<int>(3, 4));

@@ -45,15 +45,40 @@ namespace OutWit.Common.MVVM.Collections
             base(keyGetter)
         {
             if (values != null)
-            {
-                SubscribeToItems(values);
                 Reset(values);
-            }
         }
 
         #endregion
 
         #region Functions
+
+        /// <summary>
+        /// Puts other items in the place of those the collection holds, and observes them from now on
+        /// in the place of the others.
+        /// </summary>
+        /// <param name="values">The items to hold from now on.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="values"/> is null.</exception>
+        /// <exception cref="ArgumentException">Two items have one key. The collection stays as it was.</exception>
+        public override void Reset(IEnumerable<TValue> values)
+        {
+            if (values == null)
+                throw new ArgumentNullException(nameof(values));
+
+            // once: what is made anew at every pass would be observed in one copy and held in another
+            var items = values.ToList();
+            var before = Values;
+
+            SubscribeToItems(items);
+
+            try
+            {
+                base.Reset(items);
+            }
+            finally
+            {
+                UnsubscribeFromAbsent(before.Concat(items));
+            }
+        }
 
         public override void Add(TValue value)
         {
@@ -68,7 +93,7 @@ namespace OutWit.Common.MVVM.Collections
             }
             catch
             {
-                UnsubscribeFromRefused(new[] { value });
+                UnsubscribeFromAbsent(new[] { value });
                 throw;
             }
         }
@@ -92,7 +117,7 @@ namespace OutWit.Common.MVVM.Collections
             }
             catch
             {
-                UnsubscribeFromRefused(items);
+                UnsubscribeFromAbsent(items);
                 throw;
             }
         }
@@ -180,19 +205,19 @@ namespace OutWit.Common.MVVM.Collections
         }
 
         /// <summary>
-        /// Lets go of the items an addition that failed left outside. What the collection holds
-        /// stays observed: the part of a batch taken before the refusal, and an item that was
-        /// in it already.
+        /// Lets go of those of the items that the collection does not hold: what an addition that
+        /// failed left outside, and what a reset put out. What it holds stays observed: the part of
+        /// a batch taken before the refusal, and an item that was in it already.
         /// </summary>
-        private void UnsubscribeFromRefused(IEnumerable<TValue> items)
+        private void UnsubscribeFromAbsent(IEnumerable<TValue> items)
         {
-            var held = Values;
+            var held = new HashSet<TValue>(Values, EqualityComparerReference<TValue>.Instance);
 
             lock (m_subscriptionLock)
             {
                 foreach (var item in items)
                 {
-                    if (!held.Any(value => ReferenceEquals(value, item)))
+                    if (item != null && !held.Contains(item))
                         item.PropertyChanged -= OnItemPropertyChanged;
                 }
             }

@@ -40,6 +40,16 @@ namespace OutWit.Common.ProtoBuf.Tests.Ranges
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var set = new ProtoBufRangeSet<double>(new ProtoBufRange<double>(1, 2), new ProtoBufRange<double>(3, 4));
+            var near = new ProtoBufRangeSet<double>(new ProtoBufRange<double>(1.05, 2), new ProtoBufRange<double>(3, 3.95));
+
+            Assert.That(set.Is(near, 0.1), Is.True);
+            Assert.That(set.Is(near, 0.01), Is.False);
+        }
+
+        [Test]
         public void CloneTest()
         {
             var set1 = new ProtoBufRangeSet<int>(new ProtoBufRange<int>(1, 2), new ProtoBufRange<int>(3, 4));

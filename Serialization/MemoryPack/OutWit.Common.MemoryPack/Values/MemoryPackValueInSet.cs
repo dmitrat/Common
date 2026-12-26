@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using MemoryPack;
 using OutWit.Common.Abstract;
 using OutWit.Common.Aspects;
+using OutWit.Common.Values;
 
 namespace OutWit.Common.MemoryPack.Values
 {
@@ -62,7 +63,7 @@ namespace OutWit.Common.MemoryPack.Values
             if (!(modelBase is MemoryPackValueInSet<TValue> valueInSet))
                 return false;
 
-            if (valueInSet.Value.CompareTo(Value) != 0)
+            if (!IsSame(Value, valueInSet.Value, tolerance))
                 return false;
 
             if (valueInSet.ValuesSet.Count != ValuesSet.Count)
@@ -70,11 +71,16 @@ namespace OutWit.Common.MemoryPack.Values
 
             for (int i = 0; i < ValuesSet.Count; i++)
             {
-                if (valueInSet[i].CompareTo(ValuesSet[i]) != 0)
+                if (!IsSame(ValuesSet[i], valueInSet[i], tolerance))
                     return false;
             }
 
             return true;
+        }
+
+        private static bool IsSame(TValue first, TValue second, double tolerance)
+        {
+            return first.CompareTo(second) == 0 || first.Check(second, tolerance);
         }
 
         public override ModelBase Clone()

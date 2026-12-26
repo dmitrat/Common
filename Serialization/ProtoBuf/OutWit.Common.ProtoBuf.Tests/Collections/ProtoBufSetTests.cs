@@ -35,6 +35,31 @@ namespace OutWit.Common.ProtoBuf.Tests.Collections
         }
 
         [Test]
+        public void IsWithinToleranceTest()
+        {
+            var collection = new ProtoBufSet<double>(1, 2);
+
+            Assert.That(collection.Is(new ProtoBufSet<double>(1.05, 1.95), 0.1), Is.True);
+            Assert.That(collection.Is(new ProtoBufSet<double>(1.05, 1.95), 0.01), Is.False);
+            Assert.That(collection.Is(new ProtoBufSet<double>(1, 2.5), 0.1), Is.False);
+            Assert.That(collection.Is(new ProtoBufSet<double>(1, 2, 3), 0.1), Is.False);
+            Assert.That(collection.Is(new ProtoBufSet<double>(1), 0.1), Is.False);
+            Assert.That(collection.Is(new ProtoBufSet<double>(1, 2), 0), Is.True);
+        }
+
+        [Test]
+        public void IsOfWhatHasNoToleranceIsExactTest()
+        {
+            Assert.That(new ProtoBufSet<int>(1, 3).Is(new ProtoBufSet<int>(1, 3), 5), Is.True);
+            Assert.That(new ProtoBufSet<int>(1, 3).Is(new ProtoBufSet<int>(1, 4), 5), Is.False);
+            Assert.That(new ProtoBufSet<string>("a", "b").Is(new ProtoBufSet<string>("a", "b"), 5), Is.True);
+            Assert.That(new ProtoBufSet<string>("a", "b").Is(new ProtoBufSet<string>("a", "c"), 5), Is.False);
+            Assert.That(new ProtoBufSet<string>("a", null).Is(new ProtoBufSet<string>("a", null), 5), Is.True);
+            Assert.That(new ProtoBufSet<string>("a", null).Is(new ProtoBufSet<string>("a", "b"), 5), Is.False);
+            Assert.That(new ProtoBufSet<decimal>(1, 2).Is(new ProtoBufSet<decimal>(1, 2), 0), Is.True);
+        }
+
+        [Test]
         public void MessagePackSerializationTests()
         {
             var collection = new ProtoBufSet<int>(1, 2, 3, 4, 5);

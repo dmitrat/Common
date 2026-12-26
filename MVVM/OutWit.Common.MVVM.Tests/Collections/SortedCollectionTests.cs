@@ -112,6 +112,52 @@ namespace OutWit.Common.MVVM.Tests.Collections
         }
 
         [Test]
+        public void BatchThatIsRefusedIsCountedAsFarAsItIsHeldTest()
+        {
+            var collection = new SortedCollection<int, TestItem>(x => x.Id);
+            var changed = new List<string?>();
+            collection.Add(new TestItem { Id = 1 });
+            collection.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            Assert.That(() => collection.Add(new[] { new TestItem { Id = 2 }, new TestItem { Id = 1 }, new TestItem { Id = 3 } }),
+                Throws.ArgumentException);
+
+            Assert.That(collection.Values.Select(x => x.Id), Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(collection.Count, Is.EqualTo(2));
+            Assert.That(changed, Is.EqualTo(new[] { nameof(collection.Count) }));
+        }
+
+        [Test]
+        public void BatchThatIsRefusedTellsOfTheItemsItLeftTest()
+        {
+            var collection = new SortedCollection<int, TestItem>(x => x.Id);
+            var taken = new TestItem { Id = 2 };
+            var told = new List<TestItem>();
+            collection.Add(new TestItem { Id = 1 });
+            collection.ItemsAdded += (_, items) => told.AddRange(items!);
+
+            Assert.That(() => collection.Add(new[] { taken, new TestItem { Id = 1 }, new TestItem { Id = 3 } }),
+                Throws.ArgumentException);
+
+            Assert.That(told, Is.EqualTo(new[] { taken }));
+        }
+
+        [Test]
+        public void BatchRefusedAtItsFirstItemTellsOfNothingTest()
+        {
+            var collection = new SortedCollection<int, TestItem>(x => x.Id);
+            var raised = 0;
+            collection.Add(new TestItem { Id = 1 });
+            collection.ItemsAdded += (_, _) => raised++;
+            collection.PropertyChanged += (_, _) => raised++;
+
+            Assert.That(() => collection.Add(new[] { new TestItem { Id = 1 }, new TestItem { Id = 2 } }), Throws.ArgumentException);
+
+            Assert.That(collection.Count, Is.EqualTo(1));
+            Assert.That(raised, Is.Zero);
+        }
+
+        [Test]
         public void AddEmptyCollectionDoesNotChangeCountTest()
         {
             var collection = new SortedCollection<int, TestItem>(x => x.Id);
